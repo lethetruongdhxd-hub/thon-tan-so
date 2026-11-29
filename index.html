@@ -465,7 +465,7 @@
 <script>
 {
   /* ====== NỘI DUNG – sửa tại đây khi có thông tin, ảnh của thôn ====== */
-  const VILLAGE = { truongthon: 'Trưởng thôn Nguyễn Ngọc Thanh', sdt: '0905 455 233' };
+  const VILLAGE = { truongthon: 'Trưởng thôn Nguyễn Ngọc Thanh', sdt: '0906 556 123', admin: '0905 455 233' };
   const MAPS = 'https://www.google.com/maps/search/?api=1&query=%C4%90%E1%BB%81n%20th%E1%BB%9D%20vua%20H%C3%A0m%20Nghi%20Cam%20L%E1%BB%99%20Qu%E1%BA%A3ng%20Tr%E1%BB%8B';
   const SLIDES = [
     { tag: 'Tin mới', title: 'TÂN TRƯỞNG THÔN TÂN SỞ', text: 'Ngày 29/11/2026, đồng chí Nguyễn Ngọc Thanh trúng cử Trưởng thôn Tân Sở tại Hội nghị bầu cử Trưởng thôn.', img: '/images/hoi-nghi-bau-truong-thon.jpg', pos: 'center 62%', ph: 1, href: '#bai-truong-thon-2026' },
@@ -1171,7 +1171,7 @@
   const ALLPICS = ALBUMS.flatMap((a, ai) => a.pics.map((p, pi) => ({ ...p, ai, pi }))).filter((p, k, arr) => arr.findIndex(q => q.img === p.img) === k);
   $('#allpics').innerHTML = ALLPICS.map(p => `<button type="button" data-album="${p.ai}" data-i="${p.pi}" class="aspect-square overflow-hidden rounded-xl bg-gray-100 group"><img src="${esc(T(p.img))}" alt="${esc(p.cap)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300"></button>`).join('');
   const row = (k, v) => `<div class="p-5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-6"><span class="text-sm font-bold text-gray-900 sm:w-56 shrink-0">${esc(k)}</span><span class="text-sm ${v ? 'text-gray-700' : 'text-gray-400'}">${esc(v || 'Đang cập nhật')}</span></div>`;
-  $('#contact').innerHTML = row('Nhà văn hóa thôn', '') + row('Trưởng thôn', 'Nguyễn Ngọc Thanh') + row('Điện thoại / Zalo', VILLAGE.sdt) + row('Nhóm Zalo thôn', '') + `<div class="p-5"><a href="${MAPS}" target="_blank" rel="noopener" class="text-sm font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"><svg class="w-4 h-4"><use href="#i-pin"/></svg>Xem đền thờ vua Hàm Nghi trên bản đồ</a></div>`;
+  $('#contact').innerHTML = row('Nhà văn hóa thôn', '') + row('Trưởng thôn', 'Nguyễn Ngọc Thanh') + row('Điện thoại / Zalo Trưởng thôn', VILLAGE.sdt) + row('Nhóm Zalo thôn', '') + row('Hỗ trợ trang thông tin', VILLAGE.admin) + `<div class="p-5"><a href="${MAPS}" target="_blank" rel="noopener" class="text-sm font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"><svg class="w-4 h-4"><use href="#i-pin"/></svg>Xem đền thờ vua Hàm Nghi trên bản đồ</a></div>`;
   document.querySelectorAll('[data-fill]').forEach(el => { const v = VILLAGE[el.dataset.fill]; if (v) el.textContent = v; });
 
   /* ====== FORM GÓP Ý / ĐẶT LỊCH ====== */
