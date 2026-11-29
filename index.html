@@ -442,7 +442,7 @@
         <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center border border-white/30"><svg class="w-5 h-5"><use href="#i-bot"/></svg></div>
         <div>
           <h3 class="font-black text-sm uppercase tracking-widest leading-none">Trợ lý của thôn</h3>
-          <div class="flex items-center gap-1.5 mt-1"><span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span><span class="text-[9px] opacity-80 font-bold uppercase tracking-wider">Trả lời tự động 24/7</span></div>
+          <div class="flex items-center gap-1.5 mt-1"><span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span><span class="text-[9px] opacity-80 font-bold uppercase tracking-wider">Tự động 24/7 · Tin chính thống</span></div>
         </div>
       </div>
       <button type="button" id="chat-x" aria-label="Đóng" class="text-white/70 hover:text-white transition-colors"><svg class="w-6 h-6"><use href="#i-x"/></svg></button>
@@ -1307,23 +1307,54 @@
   auth.addEventListener('click', e => { if (e.target === auth || e.target.closest('[data-close]')) closeAuth(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') { closeAuth(); setDv(false); } });
 
-  /* ====== TRỢ LÝ TỰ ĐỘNG (bản thử nghiệm, trả lời theo nội dung trang) ====== */
-  const FAQ = [
-    [/hàm nghi|đền|den tho|đền thờ/i, 'Đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương thuộc Di tích quốc gia Thành Tân Sở, khánh thành tháng 7/2020. Bà con xem mục Văn hóa – Du lịch, hoặc bấm "Chỉ đường" để mở Google Maps.'],
-    [/chiếu|cần vương|13\/7/i, 'Ngày 13/7/1885, từ thành Tân Sở, vua Hàm Nghi ban chiếu Cần Vương, kêu gọi văn thân, sĩ phu và toàn dân phò vua cứu nước. Tháng 12/2025, toàn văn chiếu được khắc lên bia đá hơn 11 tấn đặt tại đền.'],
-    [/thành|tân sở|lịch sử/i, 'Thành Tân Sở là kinh đô dự phòng của triều Nguyễn, khởi công năm 1883, được xếp hạng Di tích lịch sử quốc gia năm 1995. Khu di tích rộng 25,4 ha.'],
-    [/sản vật|tiêu|gà|chè|cao|ocop|đặc sản/i, 'Sản vật xứ Cùa gồm hồ tiêu Cùa (OCOP từ 2019), gà Cùa, chè cổ thụ và cao dược liệu làng nghề Định Sơn. Danh sách sản phẩm của các hộ trong thôn đang được cập nhật.'],
-    [/góp ý|phản ánh|ý kiến/i, 'Bà con vào Dịch vụ số › Gửi ý kiến - Góp ý, ghi nội dung rồi sao chép gửi Trưởng thôn qua Zalo.'],
-    [/lịch|hẹn|gặp/i, 'Bà con vào Dịch vụ số › Đặt lịch trực tuyến để soạn lịch hẹn với Ban điều hành thôn.'],
-    [/dịch vụ công|thủ tục|hồ sơ|giấy tờ/i, 'Thủ tục hành chính nộp tại Cổng Dịch vụ công quốc gia: dichvucong.gov.vn (trong menu Dịch vụ số).'],
-    [/trưởng thôn|liên hệ|điện thoại|số|zalo/i, 'Thông tin liên hệ Ban điều hành thôn đang được cập nhật trong mục Liên hệ.'],
-  ];
-  const HELLO = 'Xin chào bà con! Tôi là trợ lý tự động của thôn Tân Sở (bản thử nghiệm). Bà con có thể hỏi về đền thờ vua Hàm Nghi, chiếu Cần Vương, sản vật, góp ý, đặt lịch.';
+  /* ====== TRỢ LÝ CỦA THÔN: trả lời từ dữ liệu trang + tin chính thống (Báo Chính phủ, VTV, Nhân Dân, Báo Quảng Trị, QĐND, TTXVN) ====== */
+  const nv = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+  const has = (q, ...ws) => ws.some(w => nv(q).includes(nv(w)));
   const msgs = $('#msgs');
-  const bubble = (role, text) => { const w = document.createElement('div'); w.className = role === 'user' ? 'flex flex-col items-end' : 'flex flex-col items-start'; const b = document.createElement('div'); b.className = (role === 'user' ? 'bg-red-600 text-white' : 'bg-white text-gray-800 border border-gray-100') + ' inline-block w-fit max-w-[85%] px-3.5 py-2 text-[13px] font-medium rounded-[20px] break-words whitespace-pre-wrap leading-snug shadow-sm'; b.textContent = text; w.appendChild(b); msgs.appendChild(w); msgs.scrollTop = msgs.scrollHeight; };
-  const ask = q => { bubble('user', q); const hit = FAQ.find(([re]) => re.test(q)); setTimeout(() => bubble('bot', hit ? hit[1] : 'Câu này tôi chưa có thông tin. Bà con có thể gửi câu hỏi qua mục Gửi ý kiến - Góp ý để Ban điều hành thôn trả lời.'), 350); };
-  $('#chips').innerHTML = ['Đền thờ vua Hàm Nghi', 'Chiếu Cần Vương', 'Sản vật', 'Gửi góp ý'].map(c => `<button type="button" class="px-3 py-1.5 rounded-full bg-red-50 text-red-700 text-xs font-bold border border-red-100 hover:bg-red-100">${esc(c)}</button>`).join('');
-  $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
+  const bubble = (role, text, html) => { const w = document.createElement('div'); w.className = role === 'user' ? 'flex flex-col items-end' : 'flex flex-col items-start'; const b = document.createElement('div'); b.className = (role === 'user' ? 'bg-red-600 text-white' : 'bg-white text-gray-800 border border-gray-100') + ' inline-block w-fit max-w-[88%] px-3.5 py-2 text-[13px] font-medium rounded-[20px] break-words leading-snug shadow-sm ' + (html ? '' : 'whitespace-pre-wrap'); if (html) b.innerHTML = html; else b.textContent = text; w.appendChild(b); msgs.appendChild(w); msgs.scrollTop = msgs.scrollHeight; return b; };
+  const A = (href, t) => `<a href="${esc(href)}" ${/^https?:/.test(href) ? 'target="_blank" rel="noopener"' : ''} class="text-blue-700 font-bold underline">${esc(t)}</a>`;
+  const person = r => { const [org, role, name, phone] = r; return name ? `<b>${esc(name)}</b> – ${esc(role)} (${esc(org)})${phone ? `<br>📞 <a href="tel:${phone.replace(/\s/g, '')}" class="text-blue-700 font-bold">${esc(phone)}</a> · ${A('https://zalo.me/' + phone.replace(/\s/g, ''), 'Zalo')}` : ''}` : `${esc(role)} (${esc(org)}): đang cập nhật`; };
+  const ROLE_KEYS = [[['phó bí thư'], 1], [['bí thư chi bộ', 'bí thư thôn', 'bí thư'], 0], [['phó trưởng thôn'], 3], [['trưởng thôn'], 2], [['mặt trận'], 4], [['phụ nữ'], 5], [['nông dân'], 6], [['cựu chiến binh', 'ccb'], 7], [['người cao tuổi', 'hội người già'], 8], [['chi đoàn', 'thanh niên', 'đoàn viên'], 9], [['an ninh', 'trật tự', 'công an', 'bảo vệ'], 10], [['hòa giải'], 11], [['công nghệ số', 'chuyển đổi số'], 12]];
+  const STAT_KEYS = [[['số hộ', 'bao nhiêu hộ', 'mấy hộ'], ['507 hộ', 'Số hộ']], [['nhân khẩu', 'dân số', 'bao nhiêu người', 'bao nhiêu dân'], ['1.566 người', 'Số nhân khẩu']], [['xóm', 'tổ dân cư'], ['3 xóm/tổ', 'Số xóm, tổ dân cư']], [['đảng viên'], ['64 người', 'Số đảng viên']], [['cận nghèo'], ['13 hộ', 'Số hộ cận nghèo']], [['hộ nghèo'], ['5 hộ', 'Số hộ nghèo']], [['thu nhập'], ['75 triệu đồng/người/năm', 'Thu nhập bình quân đầu người']], [['nước sạch'], ['100%', 'Tỷ lệ hộ dùng nước sạch']], [['cao su'], ['253 ha', 'Diện tích cây cao su']], [['diện tích tiêu', 'diện tích hồ tiêu', 'bao nhiêu ha tiêu'], ['11,5 ha', 'Diện tích hồ tiêu']], [['diện tích chè', 'bao nhiêu ha chè'], ['1 ha', 'Diện tích chè']], [['điện thoại thông minh', 'smartphone'], ['90%', 'Hộ có điện thoại thông minh']], [['nhóm zalo'], ['400 hộ', 'Hộ tham gia nhóm Zalo thôn']]];
+  const SERVICES = [
+    [['góp ý', 'phản ánh', 'kiến nghị'], () => `Bà con vào ${A('#gop-y', 'Gửi ý kiến – Góp ý')} để ghi nội dung, hoặc gọi/nhắn Zalo số liên hệ của trang: ${A('tel:' + VILLAGE.sdt.replace(/\s/g, ''), VILLAGE.sdt)}.`],
+    [['đặt lịch', 'hẹn gặp', 'lịch hẹn'], () => `Bà con vào ${A('#dat-lich', 'Đặt lịch trực tuyến')} để hẹn làm việc với Ban điều hành thôn.`],
+    [['dịch vụ công', 'thủ tục', 'hồ sơ', 'giấy tờ', 'khai sinh', 'cư trú', 'chứng thực', 'đất đai', 'sổ đỏ'], () => `Thủ tục hành chính bà con nộp trực tuyến tại ${A('https://dichvucong.gov.vn', 'Cổng Dịch vụ công quốc gia')} hoặc trên ứng dụng VNeID; cần hướng dẫn trực tiếp xin liên hệ bộ phận một cửa UBND xã Cam Lộ.`],
+    [['cài app', 'tải app', 'ứng dụng', 'thông báo'], () => 'Bà con bấm nút "Cài app & nhận thông báo" ở chân trang để cài trang thôn lên điện thoại.'],
+    [['chỉ đường', 'bản đồ', 'đường đi'], () => `Bấm ${A(MAPS, 'mở Google Maps')} để chỉ đường tới đền thờ vua Hàm Nghi – Di tích Thành Tân Sở.`],
+  ];
+  const NEWS_WORDS = ['tin tức', 'thời sự', 'tin mới', 'chính phủ', 'thủ tướng', 'quốc hội', 'trung ương', 'tổng bí thư', 'chủ tịch nước', 'nghị định', 'nghị quyết', 'thông tư', 'luật', 'chính sách', 'vtv', 'nhân dân', 'báo', 'hôm nay', 'thời tiết', 'bão', 'mưa lũ', 'giá xăng', 'giá vàng', 'tỉnh quảng trị', 'quảng trị'];
+  const DOCS = () => [...ARTICLES, WATER[0], ...POSTS.filter(p => p.body)].map(p => ({ p, h: nv([p.title, p.tag, p.text, ...p.body.filter(x => typeof x === 'string')].join(' ')) }));
+  const STOPW = new Set('la gi cua va cho toi voi cac nhung mot co khong the nao ve o dau bao nhieu xin hoi ban oi duoc nhe thi ma nay do khi nao sao vay a u tai'.split(' '));
+  const searchSite = q => { const ws = nv(q).split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOPW.has(w)); if (!ws.length) return null;
+    const best = DOCS().map(d => ({ d, sc: ws.reduce((t, w) => t + (d.h.includes(w) ? (w.length > 3 ? 2 : 1) : 0) + (nv(d.p.title).includes(w) ? 2 : 0), 0) })).sort((a, b) => b.sc - a.sc)[0];
+    return best && best.sc >= Math.max(3, ws.length) ? best.d.p : null; };
+  const fmtDate = d => { try { return new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }); } catch (e) { return ''; } };
+  const OFFICIAL = `${A('https://baochinhphu.vn', 'Báo Chính phủ')} · ${A('https://chinhphu.vn', 'Cổng TTĐT Chính phủ')} · ${A('https://vtv.vn', 'VTV')} · ${A('https://nhandan.vn', 'Nhân Dân')} · ${A('https://baoquangtri.vn', 'Báo Quảng Trị')}`;
+  const askNews = async (q, wait) => {
+    try {
+      const r = await fetch('/.netlify/functions/tin-tuc?n=5&q=' + encodeURIComponent(q)); if (!r.ok) throw 0; const d = await r.json(); wait.remove();
+      if (!d.items.length) throw 0;
+      bubble('bot', '', `${d.matched ? 'Tin liên quan từ các cơ quan báo chí chính thống:' : 'Chưa thấy tin khớp đúng câu hỏi. Đây là tin thời sự mới nhất từ các nguồn chính thống:'}<ul class="mt-1.5 space-y-1.5">${d.items.map(i => `<li>• ${A(i.link, i.title)} <span class="text-gray-400 text-[11px]">– ${esc(i.source)}, ${fmtDate(i.date)}</span></li>`).join('')}</ul><p class="mt-1.5 text-[11px] text-gray-500">Bấm vào tiêu đề để đọc bài gốc. Xem thêm: ${OFFICIAL}</p>`);
+    } catch (e) { wait.remove?.(); bubble('bot', '', `Hiện chưa tải được tin. Bà con xem trực tiếp tại: ${OFFICIAL}`); }
+  };
+  const answer = async q => {
+    const role = ROLE_KEYS.find(([ks]) => has(q, ...ks));
+    if (role && (has(q, 'ai', 'số', 'điện thoại', 'liên hệ', 'zalo', 'gọi', 'tên', 'là') || q.length < 30)) return bubble('bot', '', person(ORG[role[1]]));
+    if (has(q, 'liên hệ', 'số điện thoại', 'sđt', 'hotline')) return bubble('bot', '', `Số liên hệ của trang thôn: ${A('tel:' + VILLAGE.sdt.replace(/\s/g, ''), VILLAGE.sdt)}.<br>${person(ORG[2])}<br>Danh sách đầy đủ ở mục ${A('#gioi-thieu', 'Tổ chức thôn')}.`);
+    if (has(q, 'ban điều hành', 'tổ chức thôn', 'cán bộ thôn')) return bubble('bot', '', ORG.filter(r => r[2]).slice(0, 6).map(person).join('<br>') + `<br>Xem đủ tại ${A('#gioi-thieu', 'Tổ chức thôn')}.`);
+    const st = STAT_KEYS.find(([ks]) => has(q, ...ks)); if (st) return bubble('bot', '', `${esc(st[1][1])} của thôn Tân Sở: <b>${esc(st[1][0])}</b> (số liệu do Ban điều hành thôn cung cấp). Xem thêm ${A('#du-lieu-thon', 'Dữ liệu thôn')}.`);
+    const sv = SERVICES.find(([ks]) => has(q, ...ks)); if (sv) return bubble('bot', '', sv[1]());
+    const wantNews = has(q, ...NEWS_WORDS);
+    const doc = !wantNews || has(q, 'tân sở', 'hàm nghi', 'cần vương', 'cùa') ? searchSite(q) : null;
+    if (doc) return bubble('bot', '', `<b>${esc(doc.title)}</b><br>${esc(doc.text)}<br>${A(doc.url, 'Đọc bài viết →')}`);
+    const wait = bubble('bot', 'Đang tra cứu tin từ Báo Chính phủ, VTV, Nhân Dân, Báo Quảng Trị…');
+    return askNews(q, wait);
+  };
+  const ask = q => { bubble('user', q); setTimeout(() => answer(q), 250); };
+  const HELLO = 'Xin chào bà con! Tôi là trợ lý tự động của thôn Tân Sở. Bà con có thể hỏi về thôn (số liệu, cán bộ thôn, số điện thoại), di tích, sản vật xứ Cùa, thủ tục hành chính, hoặc tin thời sự, chính sách mới từ Báo Chính phủ, VTV, Báo Nhân Dân, Báo Quảng Trị.';
+  $('#chips').innerHTML = ['Tin thời sự hôm nay', 'Chính sách mới', 'Liên hệ trưởng thôn', 'Số liệu thôn', 'Đền thờ vua Hàm Nghi', 'Gửi góp ý'].map(c => `<button type="button" class="px-3 py-1.5 rounded-full bg-red-50 text-red-700 text-xs font-bold border border-red-100 hover:bg-red-100">${esc(c)}</button>`).join('');
+  $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const t = b.textContent; ask(t === 'Số liệu thôn' ? 'Thôn có bao nhiêu hộ' : t === 'Chính sách mới' ? 'chính sách mới nghị định' : t); });
   const chat = $('#chat');
   const setChat = open => { chat.classList.toggle('hidden', !open); chat.classList.toggle('flex', open); if (open && !msgs.childElementCount) bubble('bot', HELLO); };
   $('#chat-open').addEventListener('click', () => setChat(chat.classList.contains('hidden')));
