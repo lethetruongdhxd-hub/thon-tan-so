@@ -59,11 +59,14 @@
     .nav-brand-text p { display: none !important; }
     .nav-item svg { width: 18px; height: 18px; }
   }
-  @media (max-width: 1439px) {
-    .nav-item span { display: none !important; }
-    .nav-item.active-pill-item span { display: inline-block !important; }
-    .nav-item { padding-left: 12px !important; padding-right: 12px !important; }
-  }
+  @media (max-width: 1439px) { .nav-item { padding-left: 10px !important; padding-right: 10px !important; } }
+  @media (max-width: 1279px) { .nav-item svg { display: none !important; } .nav-item { font-size: 13px !important; padding-left: 9px !important; padding-right: 9px !important; } }
+  .tanso-band { background:
+      radial-gradient(circle at 6% 50%, rgba(255,214,90,.20) 0 46px, transparent 47px),
+      repeating-radial-gradient(circle at 6% 50%, rgba(255,214,90,.13) 0 2px, transparent 2px 15px),
+      repeating-conic-gradient(from 0deg at 6% 50%, rgba(255,214,90,.07) 0 4deg, transparent 4deg 12deg),
+      linear-gradient(90deg, #a51717 0%, #c81e1e 45%, #9b1515 100%); }
+  #app-bar.show { transform: translateY(0); }
   @media (max-width: 1023px) { .auth-wrap { display: none !important; } }
   @media (max-width: 1024px) {
     .nav-brand-text { display: none !important; }
@@ -116,20 +119,32 @@
   <symbol id="i-temple" viewBox="0 0 48 48"><path d="M4 21c4-.6 6-2.6 7-7h26c1 4.4 3 6.4 7 7v2H4z" fill="#fde68a"/><path d="M12 13c2-.4 3.4-2 4-5h16c.6 3 2 4.6 4 5z" fill="#fde68a"/><circle cx="24" cy="5.5" r="2.6" fill="#fbbf24"/><rect x="9" y="23" width="30" height="15" fill="#fff"/><rect x="12" y="24" width="3" height="14" fill="#b91c1c"/><rect x="33" y="24" width="3" height="14" fill="#b91c1c"/><rect x="21" y="28" width="6" height="10" fill="#b91c1c"/><rect x="5" y="38" width="38" height="4" rx="1" fill="#e5e7eb"/></symbol>
 </svg>
 
+<!-- ================= DẢI ĐẦU TRANG ================= -->
+<header class="tanso-band text-white relative z-[1001] shadow-md">
+  <div class="max-w-[1536px] mx-auto px-3 sm:px-5 py-3 sm:py-4 flex items-center gap-3 sm:gap-5">
+    <a href="#trang-chu" class="shrink-0" aria-label="Về trang chủ"><img src="/icons/icon-192.png" alt="Biểu trưng Tân Sở" width="80" height="80" class="w-14 h-14 sm:w-[76px] sm:h-[76px] rounded-full ring-2 ring-yellow-300/70 shadow-lg bg-white/10"></a>
+    <a href="#trang-chu" class="min-w-0 flex-1 hover:no-underline">
+      <p class="text-[11px] sm:text-[13px] lg:text-sm font-bold tracking-[.14em] text-yellow-200 uppercase">Xã Cam Lộ, tỉnh Quảng Trị</p>
+      <p class="text-[16px] leading-snug sm:text-2xl lg:text-[30px] font-black uppercase sm:leading-tight" style="text-shadow:0 2px 6px rgba(0,0,0,.35)">Trang thông tin điện tử thôn Tân Sở</p>
+    </a>
+    <div class="hidden md:flex flex-col items-end gap-2 shrink-0">
+      <p class="text-[13px] lg:text-sm font-semibold whitespace-nowrap"><span data-solar></span><span class="mx-2 text-yellow-200/70">|</span><span class="text-yellow-100" data-lunar></span></p>
+      <form data-search role="search" class="flex shadow-md"><label class="sr-only" for="q1">Tìm kiếm</label><input id="q1" name="q" type="search" placeholder="Tìm kiếm trên trang…" class="w-56 lg:w-72 rounded-l-full px-4 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-yellow-300"><button class="rounded-r-full bg-yellow-400 hover:bg-yellow-300 text-red-900 px-4 text-sm font-extrabold">Tìm</button></form>
+    </div>
+  </div>
+  <div class="md:hidden px-3 pb-3 flex flex-col gap-2">
+    <p class="text-[12px] font-semibold"><span data-solar></span><span class="mx-1.5 text-yellow-200/70">|</span><span class="text-yellow-100" data-lunar></span></p>
+    <form data-search role="search" class="flex"><label class="sr-only" for="q2">Tìm kiếm</label><input id="q2" name="q" type="search" placeholder="Tìm kiếm trên trang…" class="flex-1 min-w-0 rounded-l-full px-4 py-2 text-[16px] text-gray-800 focus:outline-none"><button class="rounded-r-full bg-yellow-400 text-red-900 px-4 text-sm font-extrabold">Tìm</button></form>
+  </div>
+</header>
+
 <!-- ================= HEADER (pill nav) ================= -->
 <div class="relative z-[1000]">
-  <div class="sticky top-4 z-[1000] pill-nav-container">
-    <div class="max-w-[1536px] mx-auto px-3 sm:px-5 pt-4">
+  <div class="sticky top-2 z-[1000] pill-nav-container">
+    <div class="max-w-[1536px] mx-auto px-3 sm:px-5 pt-3">
       <nav class="pill-nav rounded-full px-4 sm:px-8 py-3.5 flex justify-between items-center relative overflow-visible" aria-label="Điều hướng chính">
-        <a href="#trang-chu" class="nav-brand group hover:no-underline transition-opacity hover:opacity-90">
-          <img src="/icons/icon-192.png" alt="Biểu trưng Tân Sở" width="64" height="64" class="logo w-10 h-10 sm:w-16 sm:h-16 rounded-full shadow-md transition-transform duration-500 group-hover:rotate-12">
-          <div class="flex flex-col nav-brand-text">
-            <span class="text-lg sm:text-2xl font-black text-gray-900 leading-tight">Thôn Tân Sở</span>
-            <p class="hidden lg:block text-[14px] sm:text-[18px] text-gray-600 truncate font-semibold">Xã Cam Lộ</p>
-          </div>
-          <span class="nav-brand-text-mobile hidden">Thôn Tân Sở</span>
-        </a>
-        <div class="hidden md:flex flex-grow items-center justify-center space-x-1" id="navlinks">
+        <span class="md:hidden text-sm font-extrabold text-gray-800 pl-1" id="cur-page">Trang chủ</span>
+        <div class="hidden md:flex flex-grow items-center justify-center flex-wrap gap-y-1 space-x-1" id="navlinks">
           <a href="#trang-chu" data-v="trang-chu" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-home"/></svg><span>Trang chủ</span></a>
           <a href="#gioi-thieu" data-v="gioi-thieu" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-book"/></svg><span>Giới thiệu</span></a>
           <a href="#tin-moi" data-v="tin-moi" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-news"/></svg><span>Tin mới</span></a>
@@ -150,20 +165,14 @@
           <a href="#van-hoa-du-lich" data-v="van-hoa-du-lich" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-compass"/></svg><span>Văn hóa – Du lịch</span></a>
           <a href="#lien-he" data-v="lien-he" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-phone"/></svg><span>Liên hệ</span></a>
         </div>
-        <div class="auth-wrap hidden md:flex items-center gap-1 pl-3 ml-2 border-l border-gray-200/80">
-          <button type="button" data-auth class="auth-in text-[15px] lg:text-[16px] font-bold text-gray-700 hover:text-purple-600 px-4 py-3 transition-colors whitespace-nowrap">Đăng nhập</button>
-          <button type="button" data-auth class="auth-up text-[15px] lg:text-[16px] font-bold text-white bg-gray-900 px-7 py-3.5 rounded-full hover:bg-black transition-all shadow-md whitespace-nowrap">Đăng ký</button>
-        </div>
+        
         <div class="flex items-center md:hidden">
-          <button type="button" id="mob-btn" aria-label="Mở menu" class="w-11 h-11 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition"><svg class="w-6 h-6"><use href="#i-menu"/></svg></button>
+          <button type="button" id="mob-btn" aria-label="Mở danh mục" class="h-11 px-4 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center gap-2 text-gray-800 text-sm font-bold transition"><svg class="w-6 h-6"><use href="#i-menu"/></svg>Danh mục</button>
         </div>
       </nav>
       <div id="mob-menu" class="md:hidden hidden mt-3 bg-white/95 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 p-3 animate-modal">
         <div class="grid grid-cols-2 gap-1 text-[14px] font-bold text-gray-700" id="mob-links"></div>
-        <div class="grid grid-cols-2 gap-2 mt-3">
-          <button type="button" data-auth class="py-3.5 rounded-2xl bg-gray-50 text-gray-700 font-bold hover:bg-gray-100 transition-all">Đăng nhập</button>
-          <button type="button" data-auth class="py-3.5 rounded-2xl bg-gray-900 text-white font-bold hover:bg-black transition-all shadow-md">Đăng ký</button>
-        </div>
+        
       </div>
     </div>
   </div>
@@ -225,7 +234,7 @@
             <h3 class="text-xl font-extrabold text-gray-900 flex items-center gap-2"><svg class="w-5 h-5 text-blue-600"><use href="#i-book"/></svg>Thư viện số mới nhất</h3>
             <a href="#thu-vien-so" class="text-sm font-semibold text-blue-600 hover:underline flex items-center gap-1">Xem tất cả <svg class="w-4 h-4"><use href="#i-right"/></svg></a>
           </div>
-          <div class="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-400"><p class="text-sm">Thư viện đang trống.</p></div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 flex-grow" id="home-lib"></div>
         </div>
       </div>
     </div>
@@ -242,7 +251,7 @@
     </a>
 
     <div class="my-12">
-      <h2 class="text-2xl font-bold text-gray-900 mb-6">Tin tức theo chuyên mục</h2>
+      <h2 class="text-2xl font-bold text-gray-900 mb-6">Văn hóa – Sản vật xứ Cùa</h2>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="bycat"></div>
     </div>
   </section>
@@ -340,26 +349,36 @@
   <!-- ================= ĐẶT LỊCH / GÓP Ý ================= -->
   <section class="view space-y-6" data-view="dat-lich"></section>
   <section class="view space-y-6" data-view="gop-y"></section>
+  <section class="view space-y-6" data-view="tim-kiem"></section>
 
   </div>
 </main>
 
-<footer class="bg-gray-900 text-white py-10 mt-12 border-t border-gray-800">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center md:items-start gap-8">
-    <div class="space-y-3 text-center md:text-left flex-1 border-b md:border-b-0 md:border-r border-gray-800 pb-6 md:pb-0 md:pr-8">
-      <h3 class="text-lg font-bold text-white uppercase tracking-wide">Trang thông tin điện tử Thôn Tân Sở - Xã Cam Lộ</h3>
-      <div class="space-y-1 mt-4">
-        <p class="text-sm text-gray-400 font-medium">Đơn vị quản lý: <span class="text-gray-200">Ban điều hành thôn Tân Sở</span></p>
-        <p class="text-sm text-gray-400 font-medium">Chịu trách nhiệm chính: <span class="text-gray-200" data-fill="truongthon">Đang cập nhật</span></p>
-      </div>
+<footer class="bg-[#7a1010] text-white mt-12" style="background:linear-gradient(180deg,#8b1414,#5e0b0b)">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid gap-8 md:grid-cols-3">
+    <div class="space-y-3">
+      <div class="flex items-center gap-3"><img src="/icons/icon-192.png" alt="" class="w-12 h-12 rounded-full ring-2 ring-yellow-300/60"><h3 class="text-base font-extrabold uppercase leading-snug">Trang thông tin điện tử<br>thôn Tân Sở</h3></div>
+      <p class="text-sm text-red-100/90">Đơn vị quản lý: <span class="text-white font-semibold">Ban điều hành thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị</span></p>
+      <p class="text-sm text-red-100/90">Chịu trách nhiệm chính: <span class="text-white font-semibold" data-fill="truongthon">Đang cập nhật</span></p>
+      <p class="text-sm text-red-100/90 flex items-start gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-yellow-300"><use href="#i-pin"/></svg><span>Nhà văn hóa thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị</span></p>
+      <p class="text-sm text-red-100/90 flex items-center gap-2"><svg class="w-4 h-4 shrink-0 text-yellow-300"><use href="#i-phone"/></svg><span>Trưởng thôn: <a class="text-white font-semibold" data-fill="sdt" href="tel:0906556123">Đang cập nhật</a></span></p>
     </div>
-    <div class="space-y-3 text-center md:text-right flex-1 pt-2 md:pt-0">
-      <p class="text-sm text-gray-400 flex items-center justify-center md:justify-end gap-2 font-medium"><svg class="w-4 h-4 text-blue-400"><use href="#i-pin"/></svg><span class="text-gray-200">Nhà văn hóa thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị</span></p>
-      <p class="text-sm text-gray-400 flex items-center justify-center md:justify-end gap-2 font-medium"><svg class="w-4 h-4 text-blue-400"><use href="#i-phone"/></svg><span class="text-gray-200" data-fill="sdt">Số điện thoại đang cập nhật</span></p>
+    <div>
+      <h4 class="text-sm font-extrabold uppercase tracking-wide text-yellow-300 mb-3 pb-2 border-b border-white/15">Liên kết website</h4>
+      <ul class="space-y-2 text-sm text-red-50"><li><a href="https://chinhphu.vn" target="_blank" rel="noopener" class="hover:text-yellow-300 inline-flex items-center gap-1.5"><span class="text-yellow-400">›</span>Cổng TTĐT Chính phủ</a></li><li><a href="https://baochinhphu.vn" target="_blank" rel="noopener" class="hover:text-yellow-300 inline-flex items-center gap-1.5"><span class="text-yellow-400">›</span>Báo điện tử Chính phủ</a></li><li><a href="https://dichvucong.gov.vn" target="_blank" rel="noopener" class="hover:text-yellow-300 inline-flex items-center gap-1.5"><span class="text-yellow-400">›</span>Cổng Dịch vụ công quốc gia</a></li><li><a href="https://www.quangtri.gov.vn" target="_blank" rel="noopener" class="hover:text-yellow-300 inline-flex items-center gap-1.5"><span class="text-yellow-400">›</span>Cổng TTĐT tỉnh Quảng Trị</a></li><li><a href="https://baoquangtri.vn" target="_blank" rel="noopener" class="hover:text-yellow-300 inline-flex items-center gap-1.5"><span class="text-yellow-400">›</span>Báo Quảng Trị</a></li><li><a href="https://vtv.vn" target="_blank" rel="noopener" class="hover:text-yellow-300 inline-flex items-center gap-1.5"><span class="text-yellow-400">›</span>Đài Truyền hình Việt Nam (VTV)</a></li></ul>
+    </div>
+    <div>
+      <h4 class="text-sm font-extrabold uppercase tracking-wide text-yellow-300 mb-3 pb-2 border-b border-white/15">Thống kê truy cập</h4>
+      <ul class="space-y-2.5 text-sm" id="visit-stats">
+        <li class="flex justify-between gap-4 border-b border-white/10 pb-2"><span class="text-red-100/90">Đang trực tuyến</span><b data-st="online">…</b></li>
+        <li class="flex justify-between gap-4 border-b border-white/10 pb-2"><span class="text-red-100/90">Hôm nay</span><b data-st="today">…</b></li>
+        <li class="flex justify-between gap-4"><span class="text-red-100/90">Tổng lượt truy cập</span><b data-st="total">…</b></li>
+      </ul>
     </div>
   </div>
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-6 border-t border-gray-800 text-center">
-    <p class="text-xs text-gray-500">© 2026 Trang thông tin điện tử Thôn Tân Sở - Xã Cam Lộ, tỉnh Quảng Trị · tanso.ap.vn · Bản thử nghiệm. · <button type="button" data-app-open class="underline text-gray-300 hover:text-white">Cài app &amp; nhận thông báo</button></p><details class="mt-3 text-[11px] text-gray-400"><summary class="cursor-pointer hover:text-gray-200">Nguồn ảnh</summary>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 border-t border-white/15 text-center bg-black/10">
+    <p class="text-xs text-red-100 mb-1.5">Ghi rõ nguồn <b>“Trang thông tin điện tử thôn Tân Sở”</b> khi phát hành lại thông tin từ trang này.</p>
+    <p class="text-xs text-red-200/80">© 2026 Trang thông tin điện tử Thôn Tân Sở - Xã Cam Lộ, tỉnh Quảng Trị · tanso.ap.vn · Bản thử nghiệm. · <button type="button" data-app-open class="underline text-gray-300 hover:text-white">Cài app &amp; nhận thông báo</button></p><details class="mt-3 text-[11px] text-gray-400"><summary class="cursor-pointer hover:text-gray-200">Nguồn ảnh</summary>
 <ul class="mt-2 space-y-1 leading-relaxed">
 <li>Ảnh di tích, hoạt động văn hóa, sản vật và đường hoa thôn Tân Sở – Ban điều hành thôn cung cấp.</li>
 <li>Sơ đồ thành cổ Tân Sở – Lưu Ly, Wikimedia Commons, <a class="underline" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/3.0/deed.vi">CC BY 3.0</a>. <a class="underline" target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:S%C6%A1_%C4%91%E1%BB%93_th%C3%A0nh_c%E1%BB%95_T%C3%A2n_S%E1%BB%9F.svg">Xem</a></li>
@@ -384,12 +403,12 @@
 </div>
 
 <!-- ================= APP (PWA) ================= -->
-<div id="app-bar" class="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-[1400] hidden max-w-[calc(100vw-6.5rem)] sm:max-w-sm">
-  <div class="bg-white/95 backdrop-blur-2xl rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.18)] border border-gray-100 p-3 pr-4 flex items-center gap-3">
-    <img src="/icons/icon-192.png" alt="" class="w-11 h-11 rounded-full shrink-0">
+<div id="app-bar" class="fixed inset-x-0 bottom-0 z-[1400] hidden translate-y-full transition-transform duration-500">
+  <div class="bg-white/95 backdrop-blur-xl border-t border-gray-200 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] pl-3 pr-20 sm:pr-24 py-2 flex items-center gap-3 max-w-full">
+    <img src="/icons/icon-192.png" alt="" class="w-8 h-8 rounded-full shrink-0">
     <button type="button" data-app-open class="text-left min-w-0">
       <span class="block text-[13px] font-extrabold text-gray-900 leading-tight">Cài app Thôn Tân Sở</span>
-      <span class="block text-[11px] text-gray-500 leading-snug">Nhận thông báo khi thôn có tin mới</span>
+      <span class="block text-[11px] text-gray-500 leading-snug">Nhận thông báo khi thôn có tin mới · <u>Cài đặt</u></span>
     </button>
     <button type="button" id="app-bar-x" aria-label="Ẩn" class="ml-auto w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 shrink-0"><svg class="w-4 h-4"><use href="#i-x"/></svg></button>
   </div>
@@ -435,7 +454,7 @@
 </div>
 
 <!-- ================= TRỢ LÝ CỦA THÔN ================= -->
-<div class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[1500] flex flex-col items-end gap-3">
+<div class="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-[1500] flex flex-col items-end gap-3">
   <div id="chat" class="hidden w-[calc(100vw-2rem)] sm:w-[400px] h-[460px] sm:h-[550px] max-h-[75vh] bg-white/95 backdrop-blur-2xl rounded-[2rem] sm:rounded-[2.5rem] sm:rounded-br-none shadow-[0_30px_60px_-15px_rgba(0,0,0,0.3)] flex-col overflow-hidden border border-white/50 animate-modal">
     <div class="bg-gradient-to-r from-red-600 to-red-700 p-5 text-white shrink-0 flex items-center justify-between shadow-lg relative z-10">
       <div class="flex items-center gap-3">
@@ -454,9 +473,9 @@
       <button class="w-12 h-12 rounded-2xl bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-md" aria-label="Gửi"><svg class="w-5 h-5"><use href="#i-send"/></svg></button>
     </form>
   </div>
-  <button type="button" id="chat-open" class="relative group w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-gradient-to-br from-red-500 to-red-700 text-white shadow-[0_20px_50px_rgba(0,0,0,0.3)] flex items-center justify-center hover:scale-105 transition" aria-label="Chat với trợ lý của thôn">
-    <svg class="w-8 h-8"><use href="#i-msg"/></svg>
-    <span class="absolute bottom-1 right-1 w-4 h-4 bg-green-500 border-2 border-white rounded-full shadow-lg"></span>
+  <button type="button" id="chat-open" class="relative group w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-red-500 to-red-700 text-white shadow-[0_20px_50px_rgba(0,0,0,0.3)] flex items-center justify-center hover:scale-105 transition" aria-label="Chat với trợ lý của thôn">
+    <svg class="w-7 h-7"><use href="#i-msg"/></svg>
+    <span class="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full shadow-lg"></span>
     <span class="absolute bottom-1 right-1 w-4 h-4 bg-green-500 rounded-full animate-ping opacity-50"></span>
     <span class="absolute -top-11 right-0 bg-white/90 backdrop-blur-md text-xs font-black text-red-600 px-4 py-2 rounded-full shadow-xl opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap border border-red-50">NHẤN ĐỂ CHAT VỚI TRỢ LÝ</span>
   </button>
@@ -484,7 +503,7 @@
         'Phát biểu chúc mừng, các đại biểu mong đồng chí Nguyễn Ngọc Thanh luôn phát huy tinh thần trách nhiệm, đoàn kết, tận tụy, gần dân, sát dân, hết lòng vì công việc chung; cùng Chi ủy, Ban công tác Mặt trận và Nhân dân xây dựng thôn Tân Sở ngày càng đoàn kết, phát triển và văn minh.',
         'Trang thông tin điện tử thôn Tân Sở xin chúc mừng đồng chí Nguyễn Ngọc Thanh đã nhận được sự tín nhiệm của bà con Nhân dân. Đây vừa là niềm vinh dự, vừa là trách nhiệm lớn lao. Chúc đồng chí hoàn thành xuất sắc nhiệm vụ được giao!'
       ] },
-    { tag: 'Thông báo', date: '28/11/2026', title: 'Trang thông tin điện tử thôn Tân Sở chạy thử nghiệm', text: 'Bà con có ý kiến về nội dung, hình ảnh của trang xin gửi qua mục Gửi ý kiến - Góp ý.', url: '#gop-y', img: '' },
+    { tag: 'Thông báo', date: '28/11/2026', title: 'Trang thông tin điện tử thôn Tân Sở chạy thử nghiệm', img0: '/images/thanh-tan-so/01.jpg', text: 'Bà con có ý kiến về nội dung, hình ảnh của trang xin gửi qua mục Gửi ý kiến - Góp ý.', url: '#gop-y', img: '' },
     { tag: 'Văn hóa – Lịch sử', date: '23/07/2026', title: 'Tên thôn gợi nhớ thành Tân Sở', text: 'Sau sắp xếp đơn vị hành chính, thôn Tân Sở ở xã Cam Lộ được đặt tên để gợi nhớ thành Tân Sở, nơi vua Hàm Nghi ban chiếu Cần Vương. (Báo Quảng Trị)', url: 'https://baomoi.com/ten-lang-o-lai-c55675143.epi', img: '/images/so-do-thanh-tan-so.png' },
     { tag: 'Tin tức sự kiện', date: '23/12/2025', title: 'Khắc chiếu Cần Vương lên bia đá hơn 11 tấn', text: 'Tấm bia granite khắc toàn văn chiếu Cần Vương bằng chữ Hán và chữ Việt được đặt tại đền thờ vua Hàm Nghi, do con em Cam Lộ đóng góp. (Tuổi Trẻ)', url: 'https://tuoitre.vn/khac-chieu-can-vuong-len-bia-da-11-tan-2025122310424556.htm', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Chieu_Can_Vuong.jpg/960px-Chieu_Can_Vuong.jpg' },
     { tag: 'Tin tức sự kiện', date: '13/07/2025', title: 'Kỷ niệm 140 năm ngày vua Hàm Nghi ban chiếu Cần Vương', text: 'UBND xã Cam Lộ tổ chức lễ kỷ niệm tại đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương, thuộc Di tích quốc gia Thành Tân Sở. (Nhân Dân)', url: 'https://nhandan.vn/ocop/ky-niem-140-nam-ngay-vua-ham-nghi-ban-chieu-can-vuong-post893453.html', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Portrait_of_Ham_Nghi.jpg/960px-Portrait_of_Ham_Nghi.jpg' },
@@ -1107,7 +1126,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ext = u => /^https:\/\//.test(u);
   const linkAttr = u => ext(u) ? `href="${esc(u)}" target="_blank" rel="noopener"` : `href="${esc(u)}"`;
-  const thumb = (p, h) => p.img ? `<img src="${esc(p.img)}" alt="${esc(p.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">`
+  const thumb = (p, h) => (p.img || p.img0) ? `<img src="${esc(p.img || p.img0)}" alt="${esc(p.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">`
     : `<div class="w-full h-full ph-img flex items-center justify-center group-hover:scale-105 transition duration-300"><svg class="${h}"><use href="#i-temple"/></svg></div>`;
   const card = p => `<a ${linkAttr(p.url)} class="group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md hover:-translate-y-0.5 transition flex flex-col">
       <div class="h-36 overflow-hidden bg-gray-100 shrink-0">${thumb(p, 'w-14 h-14 opacity-60')}</div>
@@ -1144,14 +1163,7 @@
   $('#more-btn').addEventListener('click', () => { expanded = !expanded; renderLatest(); });
   renderLatest();
   $('#featured').innerHTML = POSTS.slice(1, 5).map(p => `<div class="relative block transition hover:bg-gray-50"><a ${linkAttr(p.url)} class="block p-5 group"><h4 class="text-sm font-bold text-blue-700 group-hover:text-blue-800 pr-4 line-clamp-2"><span class="mr-2">&rsaquo;</span>${esc(p.title)}</h4><p class="text-xs text-gray-500 mt-2 line-clamp-1">${esc(p.date)}</p></a></div>`).join('');
-  $('#bycat').innerHTML = POSTS.slice(0, 3).map(p => `<div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex flex-col relative group">
-      <div class="h-48 relative overflow-hidden">${thumb(p, 'w-20 h-20 opacity-60')}</div>
-      <div class="p-6 flex-grow flex flex-col">
-        <div class="flex justify-between items-start mb-4 relative z-20"><span class="inline-block px-3 py-1 bg-blue-50 text-blue-600 border border-blue-100 uppercase text-[10px] font-bold tracking-wider rounded-full">${esc(p.tag)}</span></div>
-        <h3 class="text-lg font-bold text-gray-900 mb-3 group-hover:text-blue-600 transition"><a ${linkAttr(p.url)} class="before:absolute before:inset-0 before:z-10">${esc(p.title)}</a></h3>
-        <p class="text-sm border-l-2 border-blue-500 pl-3 text-gray-600 mb-4 line-clamp-3">${esc(p.text)}</p>
-        <div class="mt-auto relative z-20"><div class="flex items-center justify-between"><div class="text-xs text-gray-400 font-medium">${esc(p.date)}</div><a ${linkAttr(p.url)} class="font-bold text-xs text-blue-600 hover:text-blue-800 transition">Xem tiếp &rarr;</a></div></div>
-      </div></div>`).join('');
+  $('#bycat').innerHTML = '';
   $('#allnews').innerHTML = POSTS.map(card).join('');
   $('#timeline').innerHTML = TIMELINE.map(([y, t]) => `<li class="grid grid-cols-[72px_1fr] gap-4 py-3.5 border-t border-gray-100 first:border-t-0"><span class="text-xl font-extrabold text-blue-600">${esc(y)}</span><span class="text-sm text-gray-700 leading-relaxed">${esc(t)}</span></li>`).join('');
   const tel = v => v.replace(/\s/g, '');
@@ -1168,6 +1180,14 @@
   $('#products').innerHTML = ARTICLES.filter(a => a.group === 'product').map(linkCard).join('') + PRODUCTS.filter(p => p.title.startsWith('Cao')).map(c => infoCard({ ...c, img: '' })).join('');
   $('#water').innerHTML = WATER.map(linkCard).join('');
   $('#albums').innerHTML = ALBUMS.map((a, i) => `<button type="button" data-album="${i}" data-i="0" class="text-left group bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition"><div class="aspect-[4/3] overflow-hidden relative"><img src="${esc(T(a.cover || a.pics[0].img))}" alt="${esc(a.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300"><span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-black/60 text-white text-[11px] font-bold">${a.pics.length} ảnh</span></div><div class="p-4"><h4 class="font-bold text-gray-900 text-sm leading-snug">${esc(a.name)}</h4><span class="text-xs text-blue-600 font-semibold mt-1 inline-block">Xem album</span></div></button>`).join('');
+  /* Trang chủ: Thư viện số mới nhất + nhóm Văn hóa – Sản vật – Nguồn nước */
+  const pickPics = [[0, 0], [1, 0], [2, 0], [5, 0], [6, 2], [9, 1]].filter(([a]) => ALBUMS[a]);
+  $('#home-lib').innerHTML = pickPics.map(([a, k]) => { const pc = ALBUMS[a].pics[Math.min(k, ALBUMS[a].pics.length - 1)]; return `<button type="button" data-album="${a}" data-i="${Math.min(k, ALBUMS[a].pics.length - 1)}" class="relative aspect-[4/3] overflow-hidden rounded-xl bg-gray-100 group"><img src="${esc(T(pc.img))}" alt="${esc(pc.cap)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300"><span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent text-white text-[11px] font-bold text-left px-2.5 pt-6 pb-1.5 line-clamp-1">${esc(ALBUMS[a].name)}</span></button>`; }).join('');
+  const GROUPS = [['Di tích – Văn hóa', ARTICLES.filter(a => a.group === 'culture')], ['Sản vật xứ Cùa', ARTICLES.filter(a => a.group === 'product')], ['Nguồn nước xứ Cùa', WATER]];
+  $('#bycat').innerHTML = GROUPS.map(([g, list]) => `<div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+      <a href="${esc(list[0].url)}" class="block relative h-44 overflow-hidden group"><img src="${esc(T(list[0].img))}" alt="${esc(list[0].title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500"><span class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-red-700 text-white text-xs font-extrabold uppercase tracking-wide shadow">${esc(g)}</span></a>
+      <ul class="divide-y divide-gray-100 flex-grow">${list.map(a => `<li><a href="${esc(a.url)}" class="flex gap-3 items-center p-3.5 hover:bg-gray-50 group"><img src="${esc(T(a.img))}" alt="" loading="lazy" class="w-16 h-12 object-cover rounded-lg shrink-0"><span class="text-sm font-bold text-gray-800 group-hover:text-blue-700 leading-snug line-clamp-2">${esc(a.title)}</span></a></li>`).join('')}</ul>
+      <a href="#van-hoa-du-lich" class="block text-center text-sm font-bold text-blue-700 bg-gray-50 hover:bg-gray-100 py-3 border-t border-gray-100">Xem tất cả →</a></div>`).join('');
   const ALLPICS = ALBUMS.flatMap((a, ai) => a.pics.map((p, pi) => ({ ...p, ai, pi }))).filter((p, k, arr) => arr.findIndex(q => q.img === p.img) === k);
   $('#allpics').innerHTML = ALLPICS.map(p => `<button type="button" data-album="${p.ai}" data-i="${p.pi}" class="aspect-square overflow-hidden rounded-xl bg-gray-100 group"><img src="${esc(T(p.img))}" alt="${esc(p.cap)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300"></button>`).join('');
   const row = (k, v) => `<div class="p-5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-6"><span class="text-sm font-bold text-gray-900 sm:w-56 shrink-0">${esc(k)}</span><span class="text-sm ${v ? 'text-gray-700' : 'text-gray-400'}">${esc(v || 'Đang cập nhật')}</span></div>`;
@@ -1223,6 +1243,55 @@
       catch (e) { const r = document.createRange(); r.selectNodeContents(txt); const s = getSelection(); s.removeAllRanges(); s.addRange(r); msg.className = 'text-sm text-gray-500'; msg.textContent = 'Nội dung đã được bôi đen, bà con nhấn giữ để sao chép.'; }
     });
   });
+
+  /* ====== NGÀY DƯƠNG LỊCH – ÂM LỊCH (thuật toán Hồ Ngọc Đức, múi giờ +7) ====== */
+  const LUNAR = (() => { const PI = Math.PI, INT = Math.floor, TZ = 7;
+    const jd = (d, m, y) => { const a = INT((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3; let j = d + INT((153 * mm + 2) / 5) + 365 * yy + INT(yy / 4) - INT(yy / 100) + INT(yy / 400) - 32045; if (j < 2299161) j = d + INT((153 * mm + 2) / 5) + 365 * yy + INT(yy / 4) - 32083; return j; };
+    const newMoon = k => { const T = k / 1236.85, T2 = T * T, T3 = T2 * T, dr = PI / 180; let Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3; Jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+      const M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3, Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3, F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+      let C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M) - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr) - 0.0004 * Math.sin(dr * 3 * Mpr) + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr)) - 0.0074 * Math.sin(dr * (M - Mpr)) + 0.0004 * Math.sin(dr * (2 * F + M)) - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr)) + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+      const deltat = T < -11 ? 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3 : -0.000278 + 0.000265 * T + 0.000262 * T2; return INT(Jd1 + C1 - deltat + 0.5 + TZ / 24); };
+    const sunLong = jdn => { const T = (jdn - 2451545.5 - TZ / 24) / 36525, T2 = T * T, dr = PI / 180, M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2, L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+      let DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M) + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M); let L = (L0 + DL) * dr; L -= PI * 2 * INT(L / (PI * 2)); return INT(L / PI * 6); };
+    const m11 = y => { const off = jd(31, 12, y) - 2415021, k = INT(off / 29.530588853); let nm = newMoon(k); if (sunLong(nm) >= 9) nm = newMoon(k - 1); return nm; };
+    const leapOff = a11 => { const k = INT((a11 - 2415021.076998695) / 29.530588853 + 0.5); let last = 0, i = 1, arc = sunLong(newMoon(k + i)); do { last = arc; i++; arc = sunLong(newMoon(k + i)); } while (arc != last && i < 14); return i - 1; };
+    return (dd, mm, yy) => { const dn = jd(dd, mm, yy), k = INT((dn - 2415021.076998695) / 29.530588853); let ms = newMoon(k + 1); if (ms > dn) ms = newMoon(k);
+      let a11 = m11(yy), b11 = a11, ly; if (a11 >= ms) { ly = yy; a11 = m11(yy - 1); } else { ly = yy + 1; b11 = m11(yy + 1); }
+      const ld = dn - ms + 1, diff = INT((ms - a11) / 29); let lm = diff + 11, leap = false;
+      if (b11 - a11 > 365) { const lmd = leapOff(a11); if (diff >= lmd) { lm = diff + 10; if (diff == lmd) leap = true; } }
+      if (lm > 12) lm -= 12; if (lm >= 11 && diff < 4) ly -= 1; return { d: ld, m: lm, y: ly, leap }; }; })();
+  const paintDate = () => { const n = new Date(Date.now() + (new Date().getTimezoneOffset() + 420) * 60000); const thu = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][n.getDay()];
+    const p2 = x => String(x).padStart(2, '0'); const L = LUNAR(n.getDate(), n.getMonth() + 1, n.getFullYear());
+    document.querySelectorAll('[data-solar]').forEach(e => e.textContent = `${thu}, ${p2(n.getDate())}/${p2(n.getMonth() + 1)}/${n.getFullYear()}`);
+    document.querySelectorAll('[data-lunar]').forEach(e => e.textContent = `Âm lịch: ${p2(L.d)}/${p2(L.m)}${L.leap ? ' (nhuận)' : ''}`); };
+  paintDate(); setInterval(paintDate, 60000);
+
+  /* ====== TÌM KIẾM TOÀN TRANG ====== */
+  document.querySelectorAll('form[data-search]').forEach(f => f.addEventListener('submit', e => { e.preventDefault(); const q = f.q.value.trim(); if (q) { location.hash = 'tim-kiem?q=' + encodeURIComponent(q); f.q.blur(); $('#mob-menu')?.classList.add('hidden'); } }));
+  const renderSearch = q => { const box = $('[data-view="tim-kiem"]'); const words = nv(q).split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOPW.has(w));
+    const hit = txt => { const h = ' ' + nv(txt).replace(/[^a-z0-9]+/g, ' ') + ' '; let sc = 0; for (const w of words) if (h.includes(' ' + w)) sc++; return sc; };
+    const need = Math.max(1, Math.ceil(words.length * 0.6));
+    const docs = [...ARTICLES, WATER[0], ...POSTS].filter((p, i, a) => a.findIndex(x => x.url === p.url) === i).map(p => ({ p, sc: hit(p.title) * 3 + hit([p.tag, p.text, ...(p.body || []).filter(x => typeof x === 'string')].join(' ')) })).filter(x => words.length && x.sc >= need).sort((a, b) => b.sc - a.sc).map(x => x.p);
+    const pics = ALBUMS.flatMap((a, ai) => a.pics.map((pc, pi) => ({ ...pc, ai, pi, an: a.name }))).filter((pc, i, arr) => arr.findIndex(x => x.img === pc.img) === i).filter(pc => words.length && hit(pc.cap + ' ' + pc.an) >= need).slice(0, 12);
+    const people = ORG.filter(r => r[2] && words.length && hit(r.join(' ')) >= need);
+    const stats = STAT_GROUPS.flatMap(([g, it]) => it.map(x => [g, ...x])).filter(x => words.length && hit(x.join(' ')) >= need);
+    const total = docs.length + pics.length + people.length + stats.length;
+    const sec = (t, n, inner) => n ? `<div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-5 sm:p-6"><h2 class="text-lg font-extrabold text-gray-900 mb-4">${t} <span class="text-sm font-semibold text-gray-400">(${n})</span></h2>${inner}</div>` : '';
+    box.innerHTML = `<div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8"><p class="text-xs text-gray-400 mb-2"><a href="#trang-chu" class="hover:text-blue-600">Trang chủ</a> › Tìm kiếm</p><h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">Kết quả tìm kiếm</h1>
+      <form data-search2 role="search" class="mt-4 flex max-w-xl"><input name="q" type="search" value="${esc(q)}" placeholder="Nhập từ khóa…" class="flex-1 min-w-0 rounded-l-2xl border border-gray-200 px-4 py-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-red-500/30"><button class="rounded-r-2xl bg-red-700 hover:bg-red-800 text-white px-6 font-bold">Tìm</button></form>
+      <p class="text-sm text-gray-600 mt-3">${q ? (total ? `Tìm thấy <b>${total}</b> kết quả cho “<b>${esc(q)}</b>”.` : `Không tìm thấy kết quả cho “<b>${esc(q)}</b>”. Bà con thử từ khóa khác như: giếng cổ, Hàm Nghi, hồ tiêu, trưởng thôn, số hộ…`) : 'Nhập từ khóa để tìm bài viết, hình ảnh, cán bộ thôn, số liệu.'}</p></div>
+      ${sec('Bài viết', docs.length, `<div class="grid gap-3">${docs.map(p => `<a ${linkAttr(p.url)} class="flex gap-4 items-center p-2 -m-2 rounded-2xl hover:bg-gray-50 group">${(p.img || p.img0) ? `<img src="${esc(/\/\d\d\.(jpg|webp)$/.test(p.img || p.img0) ? T(p.img || p.img0) : (p.img || p.img0))}" alt="" loading="lazy" class="w-24 h-16 sm:w-32 sm:h-20 object-cover rounded-xl shrink-0">` : ''}<div class="min-w-0"><p class="text-[11px] font-bold text-blue-700 uppercase">${esc(p.tag || '')}</p><p class="font-bold text-gray-900 group-hover:text-blue-700 leading-snug">${esc(p.title)}</p><p class="text-sm text-gray-500 line-clamp-2">${esc(p.text || '')}</p></div></a>`).join('')}</div>`)}
+      ${sec('Hình ảnh', pics.length, `<div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">${pics.map(pc => `<button type="button" data-album="${pc.ai}" data-i="${pc.pi}" class="aspect-square overflow-hidden rounded-xl bg-gray-100"><img src="${esc(T(pc.img))}" alt="${esc(pc.cap)}" loading="lazy" class="w-full h-full object-cover hover:scale-105 transition"></button>`).join('')}</div>`)}
+      ${sec('Cán bộ thôn', people.length, `<div class="divide-y divide-gray-100">${people.map(r => `<p class="py-2.5 text-sm"><b>${esc(r[2])}</b> – ${esc(r[1])} (${esc(r[0])})${r[3] ? ` · <a href="tel:${r[3].replace(/\s/g, '')}" class="text-blue-700 font-bold">${esc(r[3])}</a>` : ''}</p>`).join('')}</div>`)}
+      ${sec('Số liệu thôn', stats.length, `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${stats.map(x => `<a href="#du-lieu-thon" class="rounded-2xl border border-gray-100 p-4 hover:bg-gray-50"><span class="text-2xl font-extrabold text-blue-600">${esc(x[1])}</span> <span class="text-xs font-semibold text-blue-500">${esc(x[2])}</span><p class="text-sm text-gray-600 mt-1">${esc(x[3])}</p></a>`).join('')}</div>`)}`;
+    box.querySelector('[data-search2]').addEventListener('submit', e => { e.preventDefault(); const v = e.target.q.value.trim(); if (v) location.hash = 'tim-kiem?q=' + encodeURIComponent(v); });
+    document.querySelectorAll('form[data-search] input[name=q]').forEach(i => { if (document.activeElement !== i) i.value = q; }); };
+
+  /* ====== THỐNG KÊ TRUY CẬP ====== */
+  (async () => { const fmt = n => Number(n || 0).toLocaleString('vi-VN'); let sid = '', isNew = false;
+    try { sid = sessionStorage.getItem('tt-sid') || ''; if (!sid) { sid = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem('tt-sid', sid); isNew = true; } } catch (e) { sid = Math.random().toString(36).slice(2, 12); isNew = true; }
+    const ping = async nv2 => { try { const r = await fetch('/.netlify/functions/luot-truy-cap', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sid, newVisit: nv2 }) }); const d = await r.json(); ['online', 'today', 'total'].forEach(k => document.querySelectorAll(`[data-st="${k}"]`).forEach(e => e.textContent = fmt(d[k]))); } catch (e) {} };
+    ping(isNew); setInterval(() => { if (!document.hidden) ping(false); }, 120000); })();
 
   /* ====== HÒM THƯ GÓP Ý ====== */
   const GY_API = '/.netlify/functions/gop-y';
@@ -1289,7 +1358,7 @@
   });
 
   /* ====== ĐIỀU HƯỚNG ====== */
-  const VIEWS = ['trang-chu', 'gioi-thieu', 'tin-moi', 'tin-an-ninh', 'thu-vien-so', 'du-lieu-thon', 'van-hoa-du-lich', 'lien-he', 'dat-lich', 'gop-y'];
+  const VIEWS = ['tim-kiem', 'trang-chu', 'gioi-thieu', 'tin-moi', 'tin-an-ninh', 'thu-vien-so', 'du-lieu-thon', 'van-hoa-du-lich', 'lien-he', 'dat-lich', 'gop-y'];
   $('#mob-links').innerHTML = [...document.querySelectorAll('#navlinks a.nav-item')].map(a => `<a href="${a.getAttribute('href')}" class="flex items-center gap-2 px-3 py-3 rounded-2xl hover:bg-gray-50">${a.innerHTML}</a>`).join('') +
     '<a href="#dat-lich" class="flex items-center gap-2 px-3 py-3 rounded-2xl hover:bg-gray-50"><svg class="w-5 h-5 text-purple-500"><use href="#i-cal"/></svg><span>Đặt lịch</span></a><a href="#gop-y" class="flex items-center gap-2 px-3 py-3 rounded-2xl hover:bg-gray-50"><svg class="w-5 h-5 text-purple-500"><use href="#i-msg"/></svg><span>Góp ý</span></a>';
   const fig = (b, cls) => `<figure class="${cls}"><button type="button" data-pic="${esc(b.img)}" class="block w-full overflow-hidden rounded-2xl bg-gray-100"><img src="${esc(b.img)}" alt="${esc(b.cap)}" loading="lazy" class="w-full h-full object-cover hover:scale-[1.02] transition duration-300"></button><figcaption class="mt-2 text-xs text-gray-500 italic text-center">${esc(b.cap)}</figcaption></figure>`;
@@ -1381,7 +1450,8 @@
   const showNativeShare = () => { if (navigator.share) document.querySelectorAll('[data-share="native"]').forEach(x => x.classList.remove('hidden')); };
 
   const show = () => {
-    const h = location.hash.replace('#', '');
+    const hFull = location.hash.replace('#', ''); const h = hFull.split('?')[0];
+    if (h === 'tim-kiem') renderSearch(decodeURIComponent((hFull.split('?q=')[1] || '').replace(/\+/g, ' ')));
     const post = h.startsWith('bai-') ? [...POSTS, ...WATER, ...ARTICLES].find(p => p.url === '#' + h && p.body) : null;
     if (post) $('#article').innerHTML = `${post.img && !post.id ? `<figure><img src="${esc(post.img)}" alt="${esc(post.title)}" class="w-full max-h-[560px] object-cover">${post.caption ? `<figcaption class="px-6 sm:px-10 pt-3 text-xs text-gray-500 italic">${esc(post.caption)}</figcaption>` : ''}</figure>` : ''}
       <div class="p-6 sm:p-10 space-y-4 max-w-4xl mx-auto"><div class="flex items-center gap-2 flex-wrap"><span class="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs font-bold rounded-lg border border-blue-100">${esc(post.tag)}</span><span class="text-xs text-gray-400">${esc(post.date || '')}</span></div>
@@ -1397,6 +1467,7 @@
       ${engageBox(post)}
       <a href="${post.date ? '#tin-moi' : '#van-hoa-du-lich'}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl text-xs font-bold border border-gray-200">&larr; ${post.date ? 'Xem các tin khác' : 'Về Văn hóa – Du lịch'}</a></div>`;
     if (post) { showNativeShare(); loadEngage(post); }
+    { const cp = $('#cur-page'); if (cp) { const a = document.querySelector(`#navlinks [data-v="${h}"] span`); cp.textContent = post ? 'Bài viết' : h === 'tim-kiem' ? 'Tìm kiếm' : (a ? a.textContent : (h === 'dat-lich' ? 'Đặt lịch' : h === 'gop-y' ? 'Góp ý' : 'Trang chủ')); } }
     const v = post ? 'bai-viet' : (VIEWS.includes(h) ? h : 'trang-chu');
     document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.dataset.view === v));
     document.querySelectorAll('#navlinks a.nav-item').forEach(a => { const on = a.dataset.v === v; a.classList.toggle('active-pill-item', on); a.classList.toggle('text-gray-600', !on); });
@@ -1414,7 +1485,6 @@
   const auth = $('#auth');
   const openAuth = () => { auth.classList.remove('hidden'); auth.classList.add('flex'); };
   const closeAuth = () => { auth.classList.add('hidden'); auth.classList.remove('flex'); };
-  document.querySelectorAll('[data-auth]').forEach(b => b.addEventListener('click', openAuth));
   auth.addEventListener('click', e => { if (e.target === auth || e.target.closest('[data-close]')) closeAuth(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') { closeAuth(); setDv(false); } });
 
@@ -1499,10 +1569,13 @@ window.TANSO_PUSH = { onesignalAppId: '' }; // điền App ID OneSignal để b�
   const open = () => { refresh(); modal.classList.remove('hidden'); modal.classList.add('flex'); };
   const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
   document.addEventListener('click', e => { if (e.target.closest('[data-app-open]')) { e.preventDefault(); open(); } if (e.target.closest('[data-app-close]') || e.target === modal) close(); });
-  $('#app-bar-x').addEventListener('click', () => { bar.classList.add('hidden'); store.set('tanso-appbar', 'off'); });
-  if (!standalone && store.get('tanso-appbar') !== 'off') setTimeout(() => bar.classList.remove('hidden'), 2500);
+  const hideBar = () => { bar.classList.remove('show'); setTimeout(() => bar.classList.add('hidden'), 500); };
+  $('#app-bar-x').addEventListener('click', () => { hideBar(); store.set('tanso-appbar', String(Date.now() + 7 * 864e5)); });
+  const snoozed = () => { const v = store.get('tanso-appbar'); return v === 'off' ? false : (+v || 0) > Date.now(); };
+  let barShown = false; const showBar = () => { if (barShown || standalone || snoozed()) return; barShown = true; bar.classList.remove('hidden'); requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add('show'))); };
+  setTimeout(showBar, 20000); window.addEventListener('scroll', () => { if (scrollY > 600) showBar(); }, { passive: true });
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; refresh(); });
-  window.addEventListener('appinstalled', () => { deferred = null; bar.classList.add('hidden'); refresh(); });
+  window.addEventListener('appinstalled', () => { deferred = null; hideBar(); refresh(); });
   $('#app-install').addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; refresh(); });
   const id = window.TANSO_PUSH.onesignalAppId;
   if (id) {
