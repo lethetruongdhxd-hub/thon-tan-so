@@ -1297,6 +1297,63 @@
     : b.h ? `<h2 class="text-lg sm:text-xl font-bold text-blue-800 pt-2">${esc(b.h)}</h2>`
     : b.img ? fig(b, 'py-1 [&_img]:max-h-[620px]')
     : b.imgs ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 py-1">${b.imgs.map(x => fig(x, '[&_button]:aspect-[4/3]')).join('')}</div>` : '';
+  /* ====== BÌNH LUẬN & THẢ TIM ====== */
+  const TT_API = '/.netlify/functions/tuong-tac';
+  const pid = p => p.url.replace('#bai-', '');
+  const likedKey = id => 'tt-like-' + id;
+  const isLiked = id => { try { return localStorage.getItem(likedKey(id)) === '1'; } catch (e) { return false; } };
+  const setLiked = (id, v) => { try { v ? localStorage.setItem(likedKey(id), '1') : localStorage.removeItem(likedKey(id)); } catch (e) {} };
+  const myName = () => { try { return localStorage.getItem('tt-name') || ''; } catch (e) { return ''; } };
+  const ago = iso => { const s = (Date.now() - new Date(iso)) / 1000; if (s < 60) return 'vừa xong'; if (s < 3600) return Math.floor(s / 60) + ' phút trước'; if (s < 86400) return Math.floor(s / 3600) + ' giờ trước'; if (s < 604800) return Math.floor(s / 86400) + ' ngày trước'; return new Date(iso).toLocaleDateString('vi-VN'); };
+  const avatar = n => { const t = (n || 'B').trim().split(/\s+/).pop()[0].toUpperCase(); const hue = [...n].reduce((a, c) => a + c.charCodeAt(0), 0) % 360; return `<span class="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-white text-sm font-bold" style="background:hsl(${hue} 55% 45%)">${esc(t)}</span>`; };
+  const engageBox = p => `<section id="binh-luan" class="pt-4 border-t border-gray-100 space-y-4" data-engage="${esc(pid(p))}">
+      <div class="flex items-center gap-3 flex-wrap">
+        <button type="button" data-like class="group inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-gray-200 bg-white hover:bg-red-50 hover:border-red-200 font-bold text-sm text-gray-700 transition" aria-pressed="false"><svg class="w-5 h-5 transition-transform group-active:scale-125" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 3 5 6.6 5c2.1 0 3.5 1.1 4.4 2.5C11.9 6.1 13.3 5 15.4 5 19 5 21.1 8.6 19.6 11.9 17.5 16.4 12 21 12 21z"/></svg><span data-like-label>Thích</span><span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 text-xs" data-like-n>0</span></button>
+        <span class="text-sm text-gray-500">💬 <b data-cmt-n>0</b> bình luận</span>
+      </div>
+      <h3 class="text-lg font-extrabold text-gray-900">Bình luận của bà con</h3>
+      <form data-cmt-form class="flex gap-3 items-start" novalidate>
+        ${avatar(myName() || 'Bà con')}
+        <div class="flex-1 grid gap-2">
+          <input name="name" maxlength="50" value="${esc(myName())}" placeholder="Tên hiển thị (không bắt buộc)" class="rounded-xl border border-gray-200 px-4 py-2.5 text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+          <textarea name="text" rows="2" maxlength="1000" required placeholder="Viết bình luận…" class="rounded-xl border border-gray-200 px-4 py-2.5 text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"></textarea>
+          <input type="text" name="web" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="flex items-center gap-3 flex-wrap"><button class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold disabled:opacity-60" data-cmt-send>Gửi bình luận</button><span class="text-xs" data-cmt-msg></span></div>
+          <p class="text-[11px] text-gray-400">Bình luận văn minh, đúng chủ đề; không đăng số điện thoại, thông tin cá nhân của người khác. Ban quản trị có quyền gỡ bình luận vi phạm.</p>
+        </div>
+      </form>
+      <div data-cmt-list class="space-y-3"><p class="text-sm text-gray-400">Đang tải bình luận…</p></div>
+    </section>`;
+  const renderCmts = (box, list) => { const adm = (() => { try { return !!sessionStorage.getItem('gy-key'); } catch (e) { return false; } })();
+    box.querySelectorAll('[data-cmt-n]').forEach(x => x.textContent = list.length); document.querySelectorAll('#article [data-mini] [data-cmt-n]').forEach(x => x.textContent = list.length);
+    box.querySelector('[data-cmt-list]').innerHTML = list.length ? [...list].reverse().map(c => `<div class="flex gap-3" data-cid="${esc(c.cid)}">${avatar(c.name)}<div class="min-w-0"><div class="bg-gray-100 rounded-2xl px-4 py-2.5"><p class="text-sm font-bold text-gray-900">${esc(c.name)}</p><p class="text-sm text-gray-800 whitespace-pre-wrap break-words">${esc(c.text)}</p></div><p class="text-[11px] text-gray-400 mt-1 ml-3">${ago(c.at)}${adm ? ` · <button type="button" data-cmt-del class="text-red-600 underline">Gỡ</button>` : ''}</p></div></div>`).join('') : '<p class="text-sm text-gray-500">Chưa có bình luận. Mời bà con chia sẻ cảm nghĩ đầu tiên!</p>'; };
+  const paintLike = (id, n) => { const liked = isLiked(id); document.querySelectorAll('#article [data-like-n]').forEach(x => x.textContent = n);
+    const b = document.querySelector('#article [data-like]'); if (!b) return; b.setAttribute('aria-pressed', liked); b.classList.toggle('text-red-600', liked); b.classList.toggle('border-red-300', liked); b.classList.toggle('bg-red-50', liked); b.querySelector('svg').setAttribute('fill', liked ? 'currentColor' : 'none'); b.querySelector('[data-like-label]').textContent = liked ? 'Đã thích' : 'Thích'; };
+  const loadEngage = async p => { const id = pid(p), box = document.querySelector(`#article [data-engage="${id}"]`); if (!box) return; paintLike(id, 0);
+    try { const r = await fetch(TT_API + '?id=' + id, { cache: 'no-store' }); const d = await r.json(); paintLike(id, d.likes); renderCmts(box, d.comments); }
+    catch (e) { box.querySelector('[data-cmt-list]').innerHTML = '<p class="text-sm text-gray-400">Chưa tải được bình luận, bà con thử lại sau.</p>'; } };
+  document.addEventListener('click', async e => {
+    const lk = e.target.closest('#article [data-like]');
+    if (lk) { const id = lk.closest('[data-engage]').dataset.engage; const was = isLiked(id); setLiked(id, !was); const n = +lk.querySelector('[data-like-n]').textContent + (was ? -1 : 1); paintLike(id, Math.max(0, n));
+      try { const r = await fetch(TT_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, action: was ? 'unlike' : 'like' }) }); const d = await r.json(); if (r.ok) paintLike(id, d.likes); } catch (er) {} return; }
+    if (e.target.closest('[data-goto-cmt]')) { e.preventDefault(); document.getElementById('binh-luan')?.scrollIntoView({ behavior: 'smooth' }); return; }
+    const del = e.target.closest('#article [data-cmt-del]');
+    if (del) { const box = del.closest('[data-engage]'), cid = del.closest('[data-cid]').dataset.cid; if (!confirm('Gỡ bình luận này?')) return;
+      const r = await fetch(`${TT_API}?id=${box.dataset.engage}&cid=${encodeURIComponent(cid)}`, { method: 'DELETE', headers: { 'x-admin-key': sessionStorage.getItem('gy-key') || '' } }); const d = await r.json(); if (r.ok) renderCmts(box, d.comments); else alertBox(d.error || 'Không gỡ được'); }
+  });
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest('#article [data-cmt-form]'); if (!f) return; e.preventDefault();
+    const box = f.closest('[data-engage]'), msg = f.querySelector('[data-cmt-msg]'), btn = f.querySelector('[data-cmt-send]');
+    const name = f.elements['name'].value.trim(), text = f.elements['text'].value.trim();
+    if (text.length < 2) { msg.className = 'text-xs text-red-600'; msg.textContent = 'Bà con viết nội dung bình luận nhé.'; return; }
+    btn.disabled = true; msg.className = 'text-xs text-gray-500'; msg.textContent = 'Đang gửi…';
+    try { const r = await fetch(TT_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: box.dataset.engage, action: 'comment', name, text, web: f.elements['web'].value }) }); const d = await r.json();
+      if (!r.ok) throw new Error(d.error); try { localStorage.setItem('tt-name', name); } catch (er) {}
+      f.elements['text'].value = ''; renderCmts(box, d.comments); msg.className = 'text-xs text-green-700'; msg.textContent = 'Cảm ơn bà con đã bình luận!';
+    } catch (er) { msg.className = 'text-xs text-red-600'; msg.textContent = er.message || 'Chưa gửi được, bà con thử lại.'; }
+    finally { btn.disabled = false; }
+  });
+
   /* ====== CHIA SẺ BÀI VIẾT ====== */
   const shareUrl = p => location.origin + '/bai/' + p.url.replace('#bai-', '') + '/';
   const SHARE_BTN = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition';
@@ -1329,6 +1386,7 @@
     if (post) $('#article').innerHTML = `${post.img && !post.id ? `<figure><img src="${esc(post.img)}" alt="${esc(post.title)}" class="w-full max-h-[560px] object-cover">${post.caption ? `<figcaption class="px-6 sm:px-10 pt-3 text-xs text-gray-500 italic">${esc(post.caption)}</figcaption>` : ''}</figure>` : ''}
       <div class="p-6 sm:p-10 space-y-4 max-w-4xl mx-auto"><div class="flex items-center gap-2 flex-wrap"><span class="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs font-bold rounded-lg border border-blue-100">${esc(post.tag)}</span><span class="text-xs text-gray-400">${esc(post.date || '')}</span></div>
       <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 leading-tight">${esc(post.title)}</h1>
+      <div class="flex items-center gap-4 text-sm text-gray-500" data-mini><span>❤️ <b data-like-n>0</b> lượt thích</span><a href="#binh-luan" data-goto-cmt class="hover:text-blue-700">💬 <b data-cmt-n>0</b> bình luận</a></div>
       ${shareBar(post)}
       <p class="text-base font-semibold text-gray-700 leading-relaxed">${esc(post.text)}</p>
       ${post.body.map(block).join('')}
@@ -1336,8 +1394,9 @@
       <div class="pt-2">${shareBar(post)}</div>
       ${post.links ? `<p class="text-sm font-bold text-gray-900 pt-2">Tài liệu tham khảo</p><ul class="text-sm space-y-1 list-disc pl-5">${post.links.map(([t, u]) => `<li><a ${linkAttr(u)} class="text-blue-600 hover:underline">${esc(t)}${ext(u) ? ' ↗' : ''}</a></li>`).join('')}</ul>` : ''}
       <p class="text-sm text-gray-500 text-right font-semibold">Ban điều hành thôn Tân Sở</p>
+      ${engageBox(post)}
       <a href="${post.date ? '#tin-moi' : '#van-hoa-du-lich'}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl text-xs font-bold border border-gray-200">&larr; ${post.date ? 'Xem các tin khác' : 'Về Văn hóa – Du lịch'}</a></div>`;
-    if (post) showNativeShare();
+    if (post) { showNativeShare(); loadEngage(post); }
     const v = post ? 'bai-viet' : (VIEWS.includes(h) ? h : 'trang-chu');
     document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.dataset.view === v));
     document.querySelectorAll('#navlinks a.nav-item').forEach(a => { const on = a.dataset.v === v; a.classList.toggle('active-pill-item', on); a.classList.toggle('text-gray-600', !on); });
