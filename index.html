@@ -307,9 +307,9 @@
     <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8">
       <p class="text-xs text-gray-400 mb-2"><a href="#trang-chu" class="hover:text-blue-600">Trang chủ</a> › Dữ liệu thôn</p>
       <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">Dữ liệu thôn</h1>
-      <p class="text-gray-600 mt-2">Số liệu tổng hợp của thôn Tân Sở.</p>
+      <p class="text-gray-600 mt-2">Số liệu tổng hợp của thôn Tân Sở do Ban điều hành thôn cung cấp; một số chỉ tiêu khác đang được cập nhật.</p>
     </div>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="stats"></div>
+    <div class="space-y-4" id="stats"></div>
   </section>
 
   <!-- ================= VĂN HÓA – DU LỊCH ================= -->
@@ -465,7 +465,7 @@
 <script>
 {
   /* ====== NỘI DUNG – sửa tại đây khi có thông tin, ảnh của thôn ====== */
-  const VILLAGE = { truongthon: 'Trưởng thôn Nguyễn Ngọc Thanh', sdt: '' };
+  const VILLAGE = { truongthon: 'Trưởng thôn Nguyễn Ngọc Thanh', sdt: '0906 556 124' };
   const MAPS = 'https://www.google.com/maps/search/?api=1&query=%C4%90%E1%BB%81n%20th%E1%BB%9D%20vua%20H%C3%A0m%20Nghi%20Cam%20L%E1%BB%99%20Qu%E1%BA%A3ng%20Tr%E1%BB%8B';
   const SLIDES = [
     { tag: 'Tin mới', title: 'TÂN TRƯỞNG THÔN TÂN SỞ', text: 'Ngày 29/11/2026, đồng chí Nguyễn Ngọc Thanh trúng cử Trưởng thôn Tân Sở tại Hội nghị bầu cử Trưởng thôn.', img: '/images/hoi-nghi-bau-truong-thon.jpg', pos: 'center 62%', ph: 1, href: '#bai-truong-thon-2026' },
@@ -499,11 +499,28 @@
     ['2025', 'Lễ kỷ niệm 140 năm ngày ban chiếu Cần Vương (13/7); tháng 12, bia đá khắc toàn văn chiếu được đặt tại đền.'],
     ['Nay', 'Sau sắp xếp đơn vị hành chính, thôn mang tên Tân Sở, thuộc xã Cam Lộ, tỉnh Quảng Trị.'],
   ];
-  const ORG = ['Bí thư Chi bộ', 'Trưởng thôn', 'Trưởng Ban công tác Mặt trận', 'Chi hội trưởng Phụ nữ', 'Chi hội trưởng Nông dân', 'Chi hội trưởng Cựu chiến binh', 'Bí thư Chi đoàn', 'Tổ công nghệ số cộng đồng'];
-  const STATS = [
-    ['25,4 ha', 'Khu di tích quốc gia Thành Tân Sở'], ['khoảng 3 ha', 'Khuôn viên đền thờ vua Hàm Nghi'],
-    ['17 thôn', 'Thuộc xã Cam Lộ sau sắp xếp'], ['29 bức tranh', 'Bản sao tranh vua Hàm Nghi đang trưng bày'],
-    ['—', 'Diện tích tự nhiên của thôn'], ['—', 'Số hộ'], ['—', 'Số nhân khẩu'], ['—', 'Số xóm, tổ dân cư'],
+  /* Số liệu & tổ chức thôn – cập nhật theo Danh mục thông tin thôn Tân Sở (29/11/2026) */
+  const ORG = [
+    ['Chi bộ', 'Bí thư Chi bộ', 'Mai Thị Hằng', '0947 539 045'],
+    ['Chi bộ', 'Phó Bí thư Chi bộ', 'Nguyễn Ngọc Thanh', '0906 556 123'],
+    ['Ban điều hành thôn', 'Trưởng thôn', 'Nguyễn Ngọc Thanh', '0906 556 124'],
+    ['Ban điều hành thôn', 'Phó Trưởng thôn', '', ''],
+    ['Ban công tác Mặt trận', 'Trưởng ban', 'Lê Trọng Nghĩa', '0346 143 273'],
+    ['Chi hội Phụ nữ', 'Chi hội trưởng', 'Võ Thị Xuân', '0849 063 234'],
+    ['Chi hội Nông dân', 'Chi hội trưởng', 'Hoàng Ngọc Mẫn', '0357 858 720'],
+    ['Chi hội Cựu chiến binh', 'Chi hội trưởng', 'Nguyễn Văn Hùng', '0369 203 168'],
+    ['Chi hội Người cao tuổi', 'Chi hội trưởng', 'Nguyễn Thị Hiền', '0941 226 310'],
+    ['Chi đoàn Thanh niên', 'Bí thư Chi đoàn', 'Trần Văn Lợi', '0827 563 577'],
+    ['Tổ bảo vệ an ninh, trật tự ở cơ sở', 'Tổ trưởng', 'Nguyễn Văn Hạnh', '0943 603 045'],
+    ['Tổ hòa giải', 'Tổ trưởng', 'Lê Trọng Nghĩa', '0346 143 273'],
+    ['Tổ công nghệ số cộng đồng', 'Tổ trưởng', 'Nguyễn Ngọc Thanh', '0906 556 124'],
+  ];
+  const STAT_GROUPS = [
+    ['Dân cư – tổ chức', [['507', 'hộ', 'Số hộ'], ['1.566', 'người', 'Số nhân khẩu'], ['3', 'xóm/tổ', 'Số xóm, tổ dân cư'], ['64', 'người', 'Số đảng viên']]],
+    ['Đời sống – an sinh', [['75', 'triệu đồng/người/năm', 'Thu nhập bình quân đầu người'], ['5', 'hộ', 'Số hộ nghèo'], ['13', 'hộ', 'Số hộ cận nghèo'], ['100', '%', 'Tỷ lệ hộ dùng nước sạch']]],
+    ['Sản xuất nông nghiệp', [['253', 'ha', 'Diện tích cây cao su'], ['11,5', 'ha', 'Diện tích hồ tiêu'], ['1', 'ha', 'Diện tích chè'], ['1', 'đơn vị', 'Hợp tác xã, tổ hợp tác']]],
+    ['Chuyển đổi số', [['90', '%', 'Hộ có điện thoại thông minh'], ['400', 'hộ', 'Hộ tham gia nhóm Zalo thôn']]],
+    ['Di tích Thành Tân Sở', [['25,4', 'ha', 'Khu di tích quốc gia Thành Tân Sở'], ['3', 'ha', 'Khuôn viên đền thờ vua Hàm Nghi (khoảng)'], ['29', 'bức tranh', 'Bản sao tranh vua Hàm Nghi đang trưng bày'], ['17', 'thôn', 'Thuộc xã Cam Lộ sau sắp xếp']]],
   ];
   const CULTURE = [
     { tag: 'Di tích', title: 'Đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương', text: 'Kiến trúc mô phỏng thời Nguyễn, rộng khoảng 3 ha. Long vị nhà vua được rước từ Thế Miếu (Huế) về thờ tại đền.' },
@@ -1137,8 +1154,9 @@
       </div></div>`).join('');
   $('#allnews').innerHTML = POSTS.map(card).join('');
   $('#timeline').innerHTML = TIMELINE.map(([y, t]) => `<li class="grid grid-cols-[72px_1fr] gap-4 py-3.5 border-t border-gray-100 first:border-t-0"><span class="text-xl font-extrabold text-blue-600">${esc(y)}</span><span class="text-sm text-gray-700 leading-relaxed">${esc(t)}</span></li>`).join('');
-  $('#org').innerHTML = ORG.map(r => `<div class="p-5 flex items-center justify-between gap-3"><span class="text-sm font-bold text-blue-700"><span class="mr-2">&rsaquo;</span>${esc(r)}</span><span class="text-xs text-gray-400 whitespace-nowrap">Đang cập nhật</span></div>`).join('');
-  $('#stats').innerHTML = STATS.map(([v, l]) => `<div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6"><div class="text-2xl sm:text-3xl font-extrabold ${v === '—' ? 'text-gray-300' : 'text-blue-600'}">${esc(v)}</div><div class="text-sm text-gray-600 mt-1">${esc(l)}</div>${v === '—' ? '<div class="text-xs text-gray-400 mt-2">Đang cập nhật</div>' : ''}</div>`).join('');
+  const tel = v => v.replace(/\s/g, '');
+  $('#org').innerHTML = ORG.map(([org, role, name, phone]) => `<div class="p-4 flex items-center justify-between gap-3"><div class="min-w-0"><p class="text-sm font-bold ${name ? 'text-gray-900' : 'text-gray-400'}">${esc(name || 'Đang cập nhật')}</p><p class="text-xs text-blue-700 font-semibold mt-0.5">${esc(role)} · <span class="text-gray-500 font-medium">${esc(org)}</span></p></div>${phone ? `<div class="flex items-center gap-1.5 shrink-0"><a href="tel:${tel(phone)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100" aria-label="Gọi ${esc(name)}"><svg class="w-3.5 h-3.5"><use href="#i-phone"/></svg>${esc(phone)}</a><a href="https://zalo.me/${tel(phone)}" target="_blank" rel="noopener" class="px-2 py-1.5 rounded-lg bg-[#0068FF] text-white text-[11px] font-bold hover:opacity-90" aria-label="Nhắn Zalo ${esc(name)}">Zalo</a></div>` : ''}</div>`).join('');
+  $('#stats').innerHTML = STAT_GROUPS.map(([g, items]) => `<h2 class="text-lg font-bold text-gray-900 pt-2">${esc(g)}</h2><div class="grid grid-cols-2 lg:grid-cols-4 gap-4">${items.map(([v, u, l]) => `<div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-5 sm:p-6"><div class="flex items-baseline gap-1.5 flex-wrap"><span class="text-2xl sm:text-3xl font-extrabold text-blue-600">${esc(v)}</span><span class="text-xs sm:text-sm font-semibold text-blue-500">${esc(u)}</span></div><div class="text-sm text-gray-600 mt-1">${esc(l)}</div></div>`).join('')}</div>`).join('');
   const infoCard = c => `<div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex flex-col group">
       <div class="h-48 relative overflow-hidden">${thumb(c, 'w-20 h-20 opacity-60')}</div>
       <div class="p-6 flex-grow flex flex-col"><div class="mb-4"><span class="inline-block px-3 py-1 bg-blue-50 text-blue-600 border border-blue-100 uppercase text-[10px] font-bold tracking-wider rounded-full">${esc(c.tag)}</span></div>
@@ -1153,7 +1171,7 @@
   const ALLPICS = ALBUMS.flatMap((a, ai) => a.pics.map((p, pi) => ({ ...p, ai, pi }))).filter((p, k, arr) => arr.findIndex(q => q.img === p.img) === k);
   $('#allpics').innerHTML = ALLPICS.map(p => `<button type="button" data-album="${p.ai}" data-i="${p.pi}" class="aspect-square overflow-hidden rounded-xl bg-gray-100 group"><img src="${esc(T(p.img))}" alt="${esc(p.cap)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300"></button>`).join('');
   const row = (k, v) => `<div class="p-5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-6"><span class="text-sm font-bold text-gray-900 sm:w-56 shrink-0">${esc(k)}</span><span class="text-sm ${v ? 'text-gray-700' : 'text-gray-400'}">${esc(v || 'Đang cập nhật')}</span></div>`;
-  $('#contact').innerHTML = row('Nhà văn hóa thôn', '') + row('Trưởng thôn', 'Nguyễn Ngọc Thanh') + row('Điện thoại / Zalo', VILLAGE.sdt) + row('Nhóm Zalo thôn', '') + `<div class="p-5"><a href="${MAPS}" target="_blank" rel="noopener" class="text-sm font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"><svg class="w-4 h-4"><use href="#i-pin"/></svg>Xem đền thờ vua Hàm Nghi trên bản đồ</a></div>`;
+  $('#contact').innerHTML = row('Nhà văn hóa thôn', '') + row('Trưởng thôn', 'Nguyễn Ngọc Thanh') + row('Điện thoại / Zalo', VILLAGE.sdt + ' (Trưởng thôn)') + row('Nhóm Zalo thôn', '') + `<div class="p-5"><a href="${MAPS}" target="_blank" rel="noopener" class="text-sm font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"><svg class="w-4 h-4"><use href="#i-pin"/></svg>Xem đền thờ vua Hàm Nghi trên bản đồ</a></div>`;
   document.querySelectorAll('[data-fill]').forEach(el => { const v = VILLAGE[el.dataset.fill]; if (v) el.textContent = v; });
 
   /* ====== FORM GÓP Ý / ĐẶT LỊCH ====== */
