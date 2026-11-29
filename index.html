@@ -1188,13 +1188,22 @@
       <label class="grid gap-1.5 text-sm font-bold text-gray-700">Số điện thoại <span class="font-normal text-gray-400 text-xs">(không bắt buộc)</span><input name="sdt" inputmode="tel" autocomplete="tel" class="rounded-xl border border-gray-200 px-4 py-3 text-[16px] font-normal focus:outline-none focus:ring-2 focus:ring-purple-500/40"></label></div>
       <label class="grid gap-1.5 text-sm font-bold text-gray-700">Nội dung<textarea name="nd" rows="5" class="rounded-xl border border-gray-200 px-4 py-3 text-[16px] font-normal focus:outline-none focus:ring-2 focus:ring-purple-500/40" placeholder="${isCal ? 'Ví dụ: Xin gặp Trưởng thôn để xác nhận giấy tờ.' : 'Ví dụ: Đèn đường đoạn gần nhà văn hóa thôn bị hỏng.'}"></textarea></label>
       <p class="text-sm min-h-[1.25rem]" data-msg role="status"></p>
-      <div><button class="w-full sm:w-auto bg-gray-900 hover:bg-black text-white font-bold py-3.5 px-8 rounded-xl transition text-sm shadow-md">Soạn nội dung để gửi</button></div>
+      ${isCal ? '' : '<input type="text" name="web" tabindex="-1" autocomplete="off" aria-hidden="true" class="hidden">'}
+      <div><button class="w-full sm:w-auto ${isCal ? 'bg-gray-900 hover:bg-black' : 'bg-red-600 hover:bg-red-700'} text-white font-bold py-3.5 px-8 rounded-xl transition text-sm shadow-md disabled:opacity-60" data-submit>${isCal ? 'Soạn nội dung để gửi' : 'Gửi góp ý'}</button></div>
+      ${isCal ? '' : '<div class="hidden rounded-2xl border border-green-200 bg-green-50 p-5" data-thanks></div>'}
       <div class="hidden grid gap-3" data-out><pre class="whitespace-pre-wrap bg-gray-50 border border-gray-100 rounded-2xl p-4 text-sm font-sans text-gray-800" data-text></pre>
         <div class="flex flex-wrap gap-2"><button type="button" data-copy class="px-5 py-2.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-700 text-sm font-bold">Sao chép nội dung</button></div>
         <p class="text-xs text-gray-500">Bà con dán nội dung vào Zalo hoặc tin nhắn gửi Trưởng thôn. Việc cần chính quyền xã xử lý có thể phản ánh qua ứng dụng QUANGTRI-S của tỉnh.</p></div>
     </form>`;
   $('[data-view="dat-lich"]').innerHTML = formView('lich', 'Đặt lịch trực tuyến', 'Hẹn lịch làm việc với Ban điều hành thôn.', true);
-  $('[data-view="gop-y"]').innerHTML = formView('gopy', 'Gửi ý kiến - Góp ý', 'Góp ý, phản ánh gửi Ban điều hành thôn Tân Sở.', false);
+  $('[data-view="gop-y"]').innerHTML = formView('gopy', 'Gửi ý kiến - Góp ý', 'Bà con ghi ý kiến rồi bấm "Gửi góp ý". Ý kiến được chuyển ngay vào Hòm thư góp ý của thôn; bà con theo dõi tiến trình xử lý ở bảng bên dưới.', false) + `
+    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden" id="hom-thu">
+      <div class="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3 border-b border-gray-100"><div><h2 class="text-xl font-extrabold text-gray-900">Hòm thư góp ý</h2><p class="text-xs text-gray-500 mt-1">Tóm tắt nội dung, ngày góp ý và tiến trình xử lý. Họ tên, số điện thoại của người gửi không được công khai.</p></div>
+        <div class="flex gap-2 text-[11px] font-bold"><span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Đã tiếp nhận</span><span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Đang xử lý</span><span class="px-2.5 py-1 rounded-full bg-green-50 text-green-700 border border-green-200">Hoàn thành</span></div></div>
+      <div id="ht-list" class="divide-y divide-gray-100"><p class="p-6 text-sm text-gray-400">Đang tải hòm thư…</p></div>
+      <div class="p-4 border-t border-gray-100 text-right"><button type="button" id="ht-admin-open" class="text-xs text-gray-400 hover:text-gray-700 underline">Quản trị hòm thư</button></div>
+      <div id="ht-admin" class="hidden p-5 sm:p-6 border-t border-gray-100 bg-gray-50"></div>
+    </div>`;
   document.querySelectorAll('form[data-form]').forEach(f => {
     const msg = f.querySelector('[data-msg]'), out = f.querySelector('[data-out]'), txt = f.querySelector('[data-text]');
     f.addEventListener('submit', e => {
@@ -1202,17 +1211,60 @@
       const d = Object.fromEntries(new FormData(f).entries());
       if (!String(d.nd || '').trim()) { msg.className = 'text-sm text-red-600'; msg.textContent = 'Bà con vui lòng ghi nội dung.'; return; }
       msg.textContent = '';
+      if (f.dataset.form === 'gopy') return sendGopY(f, d, msg);
       const L = ['Gửi Ban điều hành thôn Tân Sở', 'Loại: ' + (f.dataset.form === 'lich' ? 'Đặt lịch làm việc' : d.loai)];
       if (d.ten) L.push('Người gửi: ' + d.ten); if (d.sdt) L.push('Điện thoại: ' + d.sdt);
       if (d.date) { const [y, m, dd] = d.date.split('-'); L.push('Ngày hẹn: ' + Number(dd) + '/' + Number(m) + '/' + y + (d.buoi ? ', buổi ' + d.buoi.toLowerCase() : '')); }
       L.push('Nội dung: ' + d.nd.trim());
       txt.textContent = L.join('\n'); out.classList.remove('hidden');
     });
-    f.querySelector('[data-copy]').addEventListener('click', async () => {
+    f.querySelector('[data-copy]')?.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(txt.textContent); msg.className = 'text-sm text-green-600'; msg.textContent = 'Đã sao chép. Bà con dán vào Zalo hoặc tin nhắn để gửi.'; }
       catch (e) { const r = document.createRange(); r.selectNodeContents(txt); const s = getSelection(); s.removeAllRanges(); s.addRange(r); msg.className = 'text-sm text-gray-500'; msg.textContent = 'Nội dung đã được bôi đen, bà con nhấn giữ để sao chép.'; }
     });
   });
+
+  /* ====== HÒM THƯ GÓP Ý ====== */
+  const GY_API = '/.netlify/functions/gop-y';
+  const ST_CLS = { 'Đã tiếp nhận': 'bg-amber-50 text-amber-700 border-amber-200', 'Đang xử lý': 'bg-blue-50 text-blue-700 border-blue-200', 'Hoàn thành': 'bg-green-50 text-green-700 border-green-200' };
+  const vnd = iso => { try { return new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }); } catch (e) { return ''; } };
+  const badge = st => `<span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold border ${ST_CLS[st] || ST_CLS['Đã tiếp nhận']}">${esc(st)}</span>`;
+  const htRow = r => `<div class="p-4 sm:p-5 grid gap-2 sm:grid-cols-[130px_1fr_auto] sm:items-start"><div class="text-xs text-gray-500"><b class="text-gray-800 block">${esc(r.id)}</b>Ngày góp ý: ${vnd(r.created)}</div><div><p class="text-[11px] font-bold text-blue-700 uppercase tracking-wide">${esc(r.loai)}</p><p class="text-sm text-gray-800 mt-0.5">${esc(r.tomTat)}</p>${r.reply ? `<p class="mt-2 text-sm text-green-800 bg-green-50 border border-green-100 rounded-xl px-3 py-2"><b>Thôn phản hồi:</b> ${esc(r.reply)}</p>` : ''}</div><div class="sm:text-right">${badge(r.status)}${r.status !== 'Đã tiếp nhận' ? `<p class="text-[11px] text-gray-400 mt-1">Cập nhật ${vnd(r.updated)}</p>` : ''}</div></div>`;
+  const loadHomThu = async () => { const box = $('#ht-list'); if (!box) return;
+    try { const r = await fetch(GY_API, { cache: 'no-store' }); if (!r.ok) throw 0; const d = await r.json();
+      box.innerHTML = d.items.length ? d.items.map(htRow).join('') : '<p class="p-6 text-sm text-gray-500">Chưa có góp ý nào. Mời bà con gửi ý kiến đầu tiên!</p>';
+    } catch (e) { box.innerHTML = '<p class="p-6 text-sm text-gray-400">Chưa tải được hòm thư. Bà con thử tải lại trang sau ít phút.</p>'; } };
+  const sendGopY = async (f, d, msg) => {
+    const btn = f.querySelector('[data-submit]'), thanks = f.querySelector('[data-thanks]');
+    if (String(d.nd).trim().length < 10) { msg.className = 'text-sm text-red-600'; msg.textContent = 'Nội dung góp ý quá ngắn, bà con ghi rõ thêm giúp (tối thiểu 10 ký tự).'; return; }
+    btn.disabled = true; btn.textContent = 'Đang gửi…';
+    try {
+      const r = await fetch(GY_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ loai: d.loai, ten: d.ten, sdt: d.sdt, nd: d.nd, web: d.web }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Lỗi gửi');
+      f.querySelectorAll('input:not([type=hidden]), textarea').forEach(x => { if (x.name !== 'web') x.value = ''; });
+      thanks.innerHTML = `<p class="font-extrabold text-green-800 text-base">Trân trọng cảm ơn bà con đã góp ý!</p><p class="text-sm text-green-900 mt-1.5 leading-relaxed">Ý kiến của bà con đã được chuyển vào Hòm thư góp ý của thôn với mã số <b>${esc(j.id)}</b>, ngày ${vnd(j.created)}, trạng thái <b>Đã tiếp nhận</b>. Ban điều hành thôn Tân Sở xin ghi nhận, tiếp thu và sẽ xem xét, xử lý theo đúng quy định; kết quả được cập nhật tại Hòm thư góp ý bên dưới.</p>`;
+      thanks.classList.remove('hidden'); msg.textContent = ''; loadHomThu(); thanks.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (e) { msg.className = 'text-sm text-red-600'; msg.textContent = 'Chưa gửi được (' + (e.message || 'mất kết nối') + '). Bà con thử lại, hoặc gọi/nhắn Zalo ' + VILLAGE.sdt + '.'; }
+    finally { btn.disabled = false; btn.textContent = 'Gửi góp ý'; }
+  };
+  // Quản trị: nhập mã quản trị (GOPY_ADMIN_KEY cài trên Netlify) để cập nhật tiến trình, phản hồi
+  const adminKey = () => { try { return sessionStorage.getItem('gy-key') || ''; } catch (e) { return ''; } };
+  const renderAdmin = async () => { const box = $('#ht-admin'); const key = adminKey();
+    if (!key) { box.innerHTML = `<form id="ht-login" class="flex flex-wrap gap-2 items-center"><input type="password" name="k" placeholder="Mã quản trị hòm thư" autocomplete="current-password" class="flex-1 min-w-[200px] rounded-xl border border-gray-200 px-4 py-2.5 text-[16px]"><button class="px-5 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-bold">Đăng nhập</button><p class="w-full text-xs text-gray-500" data-m></p></form>`;
+      $('#ht-login').onsubmit = e => { e.preventDefault(); try { sessionStorage.setItem('gy-key', e.target.k.value.trim()); } catch (er) {} renderAdmin(); }; return; }
+    box.innerHTML = '<p class="text-sm text-gray-400">Đang tải…</p>';
+    const r = await fetch(GY_API, { headers: { 'x-admin-key': key }, cache: 'no-store' }); const d = await r.json();
+    if (!r.ok || !d.admin) { try { sessionStorage.removeItem('gy-key'); } catch (e) {} box.innerHTML = `<p class="text-sm text-red-600">${esc(d.error || 'Sai mã quản trị')}</p>`; setTimeout(renderAdmin, 1500); return; }
+    box.innerHTML = `<div class="flex justify-between items-center mb-3"><b class="text-sm">Quản trị hòm thư (${d.items.length} góp ý)</b><button type="button" id="ht-logout" class="text-xs underline text-gray-500">Đăng xuất</button></div>` + d.items.map(x => `<div class="bg-white rounded-2xl border border-gray-200 p-4 mb-3 grid gap-2" data-ht="${esc(x.id)}"><div class="text-xs text-gray-500"><b class="text-gray-900">${esc(x.id)}</b> · ${vnd(x.created)} · ${esc(x.loai)} · Người gửi: <b>${esc(x.ten || 'không ghi')}</b>${x.sdt ? ` · <a class="text-blue-700 font-bold" href="tel:${esc(x.sdt)}">${esc(x.sdt)}</a>` : ''}</div><p class="text-sm whitespace-pre-wrap">${esc(x.nd)}</p><label class="text-xs font-bold text-gray-600">Tóm tắt công khai<input name="tomTat" value="${esc(x.tomTat)}" class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-normal"></label><div class="flex flex-wrap gap-2 items-center"><select name="status" class="rounded-lg border border-gray-200 px-3 py-2 text-sm">${['Đã tiếp nhận', 'Đang xử lý', 'Hoàn thành'].map(s => `<option ${s === x.status ? 'selected' : ''}>${s}</option>`).join('')}</select><input name="reply" value="${esc(x.reply || '')}" placeholder="Phản hồi công khai của thôn (không bắt buộc)" class="flex-1 min-w-[200px] rounded-lg border border-gray-200 px-3 py-2 text-sm"><button type="button" data-save class="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-bold">Lưu</button><button type="button" data-del class="px-3 py-2 rounded-lg border border-gray-300 text-gray-600 text-sm">Xóa (thư rác)</button><span class="text-xs" data-ok></span></div></div>`).join('');
+    $('#ht-logout').onclick = () => { try { sessionStorage.removeItem('gy-key'); } catch (e) {} renderAdmin(); };
+    box.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => { const c = b.closest('[data-ht]'); const ok = c.querySelector('[data-ok]'); ok.textContent = 'Đang lưu…';
+      const rr = await fetch(GY_API, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey() }, body: JSON.stringify({ id: c.dataset.ht, status: c.querySelector('[name=status]').value, reply: c.querySelector('[name=reply]').value, tomTat: c.querySelector('[name=tomTat]').value }) });
+      const jj = await rr.json(); ok.className = 'text-xs ' + (rr.ok ? 'text-green-700' : 'text-red-600'); ok.textContent = rr.ok ? 'Đã lưu ✓' : (jj.error || 'Lỗi'); if (rr.ok) loadHomThu(); });
+  };
+  document.addEventListener('click', async e => { const b = e.target.closest('#ht-admin [data-del]'); if (!b) return; const c = b.closest('[data-ht]'); if (!confirm('Xóa vĩnh viễn góp ý ' + c.dataset.ht + '? Không thể khôi phục.')) return;
+    const rr = await fetch(GY_API + '?id=' + encodeURIComponent(c.dataset.ht), { method: 'DELETE', headers: { 'x-admin-key': adminKey() } }); if (rr.ok) { c.remove(); loadHomThu(); } });
+  $('#ht-admin-open')?.addEventListener('click', () => { const b = $('#ht-admin'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')) renderAdmin(); });
+  loadHomThu();
 
   /* ====== XEM ẢNH (LIGHTBOX) ====== */
   const LB = { list: [], i: 0 };
@@ -1348,11 +1400,11 @@
     const wantNews = has(q, ...NEWS_WORDS);
     const doc = !wantNews || has(q, 'tân sở', 'hàm nghi', 'cần vương', 'cùa') ? searchSite(q) : null;
     if (doc) return bubble('bot', '', `<b>${esc(doc.title)}</b><br>${esc(doc.text)}<br>${A(doc.url, 'Đọc bài viết →')}`);
-    const wait = bubble('bot', 'Đang tra cứu tin từ Báo Chính phủ, VTV, Nhân Dân, Báo Quảng Trị…');
+    const wait = bubble('bot', 'Đang tra cứu tin từ Báo Chính phủ, VTV, Nhân Dân, TTXVN…');
     return askNews(q, wait);
   };
   const ask = q => { bubble('user', q); setTimeout(() => answer(q), 250); };
-  const HELLO = 'Xin chào bà con! Tôi là trợ lý tự động của thôn Tân Sở. Bà con có thể hỏi về thôn (số liệu, cán bộ thôn, số điện thoại), di tích, sản vật xứ Cùa, thủ tục hành chính, hoặc tin thời sự, chính sách mới từ Báo Chính phủ, VTV, Báo Nhân Dân, Báo Quảng Trị.';
+  const HELLO = 'Xin chào bà con! Tôi là trợ lý tự động của thôn Tân Sở. Bà con có thể hỏi về thôn (số liệu, cán bộ thôn, số điện thoại), di tích, sản vật xứ Cùa, thủ tục hành chính, hoặc tin thời sự, chính sách mới từ Báo Chính phủ, VTV, Báo Nhân Dân, TTXVN.';
   $('#chips').innerHTML = ['Tin thời sự hôm nay', 'Chính sách mới', 'Liên hệ trưởng thôn', 'Số liệu thôn', 'Đền thờ vua Hàm Nghi', 'Gửi góp ý'].map(c => `<button type="button" class="px-3 py-1.5 rounded-full bg-red-50 text-red-700 text-xs font-bold border border-red-100 hover:bg-red-100">${esc(c)}</button>`).join('');
   $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const t = b.textContent; ask(t === 'Số liệu thôn' ? 'Thôn có bao nhiêu hộ' : t === 'Chính sách mới' ? 'chính sách mới nghị định' : t); });
   const chat = $('#chat');
