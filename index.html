@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thôn Tân Sở</title>
+<meta name="description" content="Trang thông tin điện tử thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị. Tin tức, văn hóa, du lịch, đặt lịch và gửi góp ý.">
+<link rel="canonical" href="https://tanso.ap.vn/">
+<meta property="og:url" content="https://tanso.ap.vn/">
+<meta property="og:title" content="Trang thông tin điện tử Thôn Tân Sở – Xã Cam Lộ">
+<meta property="og:description" content="Quê hương Di tích quốc gia Thành Tân Sở, nơi vua Hàm Nghi ban chiếu Cần Vương ngày 13/7/1885.">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Thôn Tân Sở">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<style>
+  :root { color-scheme: light; }
+  body { font-family: 'Inter', sans-serif; background-color: #f9fafb; overflow-x: hidden; }
+  .pill-nav-container { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+  .pill-nav {
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .active-pill-item {
+    background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 12px 20px -5px rgba(124, 58, 237, 0.4), 0 6px 8px -3px rgba(124, 58, 237, 0.2);
+    transform: translateY(-3px) scale(1.02);
+    font-weight: 800 !important;
+  }
+  .active-pill-item svg { color: #ffffff !important; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1)); }
+  .nav-item { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; }
+  .nav-item:not(.active-pill-item):hover { background: rgba(243, 244, 246, 0.8); transform: translateY(-2px); color: #4f46e5; }
+  .nav-brand { display: flex; align-items: center; gap: 12px; padding-right: 20px; margin-right: 12px; border-right: 1px solid rgba(0, 0, 0, 0.08); flex-shrink: 0; }
+  @media (min-width: 1025px) {
+    .nav-brand .logo { width: clamp(40px, 3vw, 48px) !important; height: clamp(40px, 3vw, 48px) !important; }
+    .nav-brand-text span { font-size: 18px !important; }
+    .nav-brand-text p { font-size: clamp(12px, 0.9vw, 14px) !important; }
+    .nav-item { font-size: 13px !important; padding-left: 7px !important; padding-right: 7px !important; gap: 5px !important; }
+    .pill-nav { padding-left: 20px !important; padding-right: 20px !important; }
+    #navlinks > * + * { margin-left: 0 !important; }
+  }
+  @media (max-width: 1440px) {
+    .nav-brand { padding-right: 12px; margin-right: 8px; }
+    .auth-in { font-size: 14px !important; padding-left: 12px !important; padding-right: 12px !important; }
+    .auth-up { font-size: 14px !important; padding: 10px 18px !important; }
+    .nav-brand-text p { display: none !important; }
+    .nav-item svg { width: 18px; height: 18px; }
+  }
+  @media (max-width: 1439px) {
+    .nav-item span { display: none !important; }
+    .nav-item.active-pill-item span { display: inline-block !important; }
+    .nav-item { padding-left: 12px !important; padding-right: 12px !important; }
+  }
+  @media (max-width: 1023px) { .auth-wrap { display: none !important; } }
+  @media (max-width: 1024px) {
+    .nav-brand-text { display: none !important; }
+    .nav-brand { border-right: none !important; padding-right: 0 !important; margin-right: 4px !important; }
+    .pill-nav { padding-left: 12px !important; padding-right: 12px !important; }
+  }
+  @media (max-width: 768px) {
+    .nav-brand .logo { width: 40px !important; height: 40px !important; }
+    .pill-nav { padding: 8px 12px !important; margin: 0; }
+    .nav-brand { border-right: none !important; padding-right: 0 !important; margin-right: 0 !important; }
+    .nav-brand-text-mobile { display: block !important; font-size: 16px !important; font-weight: 900 !important; color: #111827; margin-left: 4px; }
+  }
+  @keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+  .animate-modal { animation: modalIn 0.2s ease-out; }
+  .view { display: none; }
+  .view.on { display: block; }
+  .ph-img { background: linear-gradient(135deg, #e5e7eb 0%, #f3f4f6 100%); }
+  .slide-ph-1 { background: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.60)), linear-gradient(160deg, #6b8f5a 0%, #3f6b3a 45%, #8c3a22 100%); }
+  .slide-ph-2 { background: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.60)), linear-gradient(160deg, #a77d3a 0%, #7a4b22 50%, #3d2414 100%); }
+  .slide-ph-3 { background: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.60)), linear-gradient(160deg, #b8862b 0%, #8a1a10 60%, #4a0c08 100%); }
+  .slide-ph-4 { background: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.60)), linear-gradient(160deg, #c99a2e 0%, #9b1c12 55%, #5c0f09 100%); }
+  .slide-ph-5 { background: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.60)), linear-gradient(160deg, #4d8a3e 0%, #2d5a2a 50%, #6b2a17 100%); }
+  @media (prefers-reduced-motion: reduce) { .transition, .transition-all, .transition-transform, .duration-700 { transition: none !important; } }
+</style>
+</head>
+<body class="antialiased text-gray-800 flex flex-col min-h-screen">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-gov" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-6 10 6"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 14 20 4M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></symbol>
+  <symbol id="i-temple" viewBox="0 0 48 48"><path d="M4 21c4-.6 6-2.6 7-7h26c1 4.4 3 6.4 7 7v2H4z" fill="#fde68a"/><path d="M12 13c2-.4 3.4-2 4-5h16c.6 3 2 4.6 4 5z" fill="#fde68a"/><circle cx="24" cy="5.5" r="2.6" fill="#fbbf24"/><rect x="9" y="23" width="30" height="15" fill="#fff"/><rect x="12" y="24" width="3" height="14" fill="#b91c1c"/><rect x="33" y="24" width="3" height="14" fill="#b91c1c"/><rect x="21" y="28" width="6" height="10" fill="#b91c1c"/><rect x="5" y="38" width="38" height="4" rx="1" fill="#e5e7eb"/></symbol>
+</svg>
+
+<!-- ================= HEADER (pill nav) ================= -->
+<div class="relative z-[1000]">
+  <div class="sticky top-4 z-[1000] pill-nav-container">
+    <div class="max-w-[1536px] mx-auto px-3 sm:px-5 pt-4">
+      <nav class="pill-nav rounded-full px-4 sm:px-8 py-3.5 flex justify-between items-center relative overflow-visible" aria-label="Điều hướng chính">
+        <a href="#trang-chu" class="nav-brand group hover:no-underline transition-opacity hover:opacity-90">
+          <span class="logo w-10 h-10 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-sky-500 via-indigo-600 to-violet-700 shadow-md flex items-center justify-center transition-transform duration-500 group-hover:rotate-12">
+            <svg class="w-3/4 h-3/4"><use href="#i-temple"/></svg>
+          </span>
+          <div class="flex flex-col nav-brand-text">
+            <span class="text-lg sm:text-2xl font-black text-gray-900 leading-tight">Thôn Tân Sở</span>
+            <p class="hidden lg:block text-[14px] sm:text-[18px] text-gray-600 truncate font-semibold">Xã Cam Lộ</p>
+          </div>
+          <span class="nav-brand-text-mobile hidden">Thôn Tân Sở</span>
+        </a>
+        <div class="hidden md:flex flex-grow items-center justify-center space-x-1" id="navlinks">
+          <a href="#trang-chu" data-v="trang-chu" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-home"/></svg><span>Trang chủ</span></a>
+          <a href="#gioi-thieu" data-v="gioi-thieu" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-book"/></svg><span>Giới thiệu</span></a>
+          <a href="#tin-moi" data-v="tin-moi" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-news"/></svg><span>Tin mới</span></a>
+          <a href="#tin-an-ninh" data-v="tin-an-ninh" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-shield"/></svg><span>Tin an ninh</span></a>
+          <div class="relative" id="dv">
+            <button type="button" id="dv-btn" aria-expanded="false" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-grid"/></svg><span>Dịch vụ số</span><svg class="w-4 h-4 transition-transform duration-300 shrink-0 hidden lg:block" id="dv-chev"><use href="#i-down"/></svg></button>
+            <div id="dv-menu" class="absolute top-full left-0 pt-2 w-56 z-50 hidden">
+              <div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden text-[13px] py-1.5">
+                <a href="#dat-lich" class="flex items-center gap-2 px-4 py-2.5 text-gray-700 hover:bg-purple-50 hover:text-purple-700 font-semibold transition-colors"><svg class="w-[18px] h-[18px] text-purple-500 shrink-0"><use href="#i-cal"/></svg>Đặt lịch trực tuyến</a>
+                <a href="#gop-y" class="flex items-center gap-2 px-4 py-2.5 text-gray-700 hover:bg-purple-50 hover:text-purple-700 font-semibold transition-colors"><svg class="w-[18px] h-[18px] text-purple-500 shrink-0"><use href="#i-msg"/></svg>Gửi ý kiến - Góp ý</a>
+                <a href="https://dichvucong.gov.vn" target="_blank" rel="noopener" class="flex items-center gap-2 px-4 py-2.5 text-gray-700 hover:bg-purple-50 hover:text-purple-700 font-semibold transition-colors"><svg class="w-[18px] h-[18px] text-purple-500 shrink-0"><use href="#i-gov"/></svg>Cổng dịch vụ công</a>
+                <a href="https://www.quangtri.gov.vn" target="_blank" rel="noopener" class="flex items-center gap-2 px-4 py-2.5 text-gray-700 hover:bg-purple-50 hover:text-purple-700 font-semibold transition-colors"><svg class="w-[18px] h-[18px] text-purple-500 shrink-0"><use href="#i-ext"/></svg>Cổng thông tin Quảng Trị</a>
+              </div>
+            </div>
+          </div>
+          <a href="#thu-vien-so" data-v="thu-vien-so" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-book"/></svg><span>Thư viện số</span></a>
+          <a href="#du-lieu-thon" data-v="du-lieu-thon" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-db"/></svg><span>Dữ liệu thôn</span></a>
+          <a href="#van-hoa-du-lich" data-v="van-hoa-du-lich" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-compass"/></svg><span>Văn hóa – Du lịch</span></a>
+          <a href="#lien-he" data-v="lien-he" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-phone"/></svg><span>Liên hệ</span></a>
+        </div>
+        <div class="auth-wrap hidden md:flex items-center gap-1 pl-3 ml-2 border-l border-gray-200/80">
+          <button type="button" data-auth class="auth-in text-[15px] lg:text-[16px] font-bold text-gray-700 hover:text-purple-600 px-4 py-3 transition-colors whitespace-nowrap">Đăng nhập</button>
+          <button type="button" data-auth class="auth-up text-[15px] lg:text-[16px] font-bold text-white bg-gray-900 px-7 py-3.5 rounded-full hover:bg-black transition-all shadow-md whitespace-nowrap">Đăng ký</button>
+        </div>
+        <div class="flex items-center md:hidden">
+          <button type="button" id="mob-btn" aria-label="Mở menu" class="w-11 h-11 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition"><svg class="w-6 h-6"><use href="#i-menu"/></svg></button>
+        </div>
+      </nav>
+      <div id="mob-menu" class="md:hidden hidden mt-3 bg-white/95 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 p-3 animate-modal">
+        <div class="grid grid-cols-2 gap-1 text-[14px] font-bold text-gray-700" id="mob-links"></div>
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <button type="button" data-auth class="py-3.5 rounded-2xl bg-gray-50 text-gray-700 font-bold hover:bg-gray-100 transition-all">Đăng nhập</button>
+          <button type="button" data-auth class="py-3.5 rounded-2xl bg-gray-900 text-white font-bold hover:bg-black transition-all shadow-md">Đăng ký</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main class="flex-grow">
+  <div class="max-w-screen-2xl mx-auto px-3 sm:px-5 py-8">
+
+  <!-- ================= TRANG CHỦ ================= -->
+  <section class="view space-y-8" data-view="trang-chu">
+    <div class="relative rounded-3xl overflow-hidden shadow-xl aspect-video lg:aspect-auto lg:h-[450px] min-h-[200px] max-h-[500px] group select-none" id="slider">
+      <div class="flex h-full transition-transform duration-700 ease-in-out" id="slides"></div>
+      <button type="button" id="s-prev" aria-label="Ảnh trước" class="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/30 hover:bg-black/50 backdrop-blur text-white flex items-center justify-center transition"><svg class="w-6 h-6"><use href="#i-left"/></svg></button>
+      <button type="button" id="s-next" aria-label="Ảnh sau" class="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/30 hover:bg-black/50 backdrop-blur text-white flex items-center justify-center transition"><svg class="w-6 h-6"><use href="#i-right"/></svg></button>
+      <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex gap-2" id="dots"></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div class="lg:col-span-2 flex flex-col gap-4">
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="text-xl font-extrabold text-gray-900">Bài viết mới</h4>
+          <button type="button" id="more-btn" class="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1"><span>Xem tất cả</span><svg class="w-3.5 h-3.5"><use href="#i-down"/></svg></button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="latest"></div>
+        <div class="mt-4 flex justify-center">
+          <a href="#tin-moi" class="inline-flex items-center gap-2 px-6 py-2.5 bg-gray-50 hover:bg-gray-100 text-gray-600 hover:text-gray-900 rounded-xl text-xs font-bold border border-gray-200 transition">Xem tất cả bài viết tại trang Tin tức <svg class="w-3.5 h-3.5"><use href="#i-right"/></svg></a>
+        </div>
+      </div>
+      <div class="bg-white rounded-3xl shadow-sm border border-gray-100 flex flex-col overflow-hidden">
+        <div class="bg-blue-600 text-white font-bold text-lg p-5">TIN TỨC - SỰ KIỆN NỔI BẬT</div>
+        <div class="divide-y divide-gray-100 flex-grow" id="featured"></div>
+        <div class="bg-gray-50 p-4 shrink-0 border-t border-gray-100">
+          <a href="#tin-moi" class="w-full inline-flex justify-center items-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200 transition">Xem tất cả &rarr;</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+      <div class="lg:col-span-2 flex flex-col gap-4">
+        <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex flex-col h-full">
+          <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+            <div>
+              <h4 class="font-bold text-gray-900 text-lg">Bản đồ Thôn Tân Sở</h4>
+              <p class="text-xs text-gray-500 mt-0.5">Khu vực thôn Tân Sở, xã Cam Lộ</p>
+            </div>
+            <a href="https://www.google.com/maps/search/?api=1&amp;query=%C4%90%E1%BB%81n%20th%E1%BB%9D%20vua%20H%C3%A0m%20Nghi%20Cam%20L%E1%BB%99%20Qu%E1%BA%A3ng%20Tr%E1%BB%8B" target="_blank" rel="noopener" class="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1">Xem đầy đủ <svg class="w-3.5 h-3.5"><use href="#i-right"/></svg></a>
+          </div>
+          <div class="flex-grow bg-gray-100 relative group overflow-hidden" style="min-height:260px;">
+            <iframe title="Bản đồ đền thờ vua Hàm Nghi, xã Cam Lộ" src="https://www.google.com/maps?q=%C4%90%E1%BB%81n%20th%E1%BB%9D%20vua%20H%C3%A0m%20Nghi%20Cam%20L%E1%BB%99%20Qu%E1%BA%A3ng%20Tr%E1%BB%8B&amp;z=15&amp;output=embed" class="absolute inset-0 w-full h-full" style="border:0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+            <a href="https://www.google.com/maps/search/?api=1&amp;query=%C4%90%E1%BB%81n%20th%E1%BB%9D%20vua%20H%C3%A0m%20Nghi%20Cam%20L%E1%BB%99%20Qu%E1%BA%A3ng%20Tr%E1%BB%8B" target="_blank" rel="noopener" class="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/20 opacity-0 hover:opacity-100 focus:opacity-100 transition-all duration-300">
+              <span class="bg-white/95 backdrop-blur px-4 py-2 rounded-xl shadow-2xl flex items-center gap-2"><span class="bg-blue-600 text-white p-1.5 rounded-lg"><svg class="w-4 h-4"><use href="#i-map"/></svg></span><span class="font-bold text-gray-900 text-xs">Xem chi tiết</span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="lg:col-span-3">
+        <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-5 flex flex-col h-full">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xl font-extrabold text-gray-900 flex items-center gap-2"><svg class="w-5 h-5 text-blue-600"><use href="#i-book"/></svg>Thư viện số mới nhất</h3>
+            <a href="#thu-vien-so" class="text-sm font-semibold text-blue-600 hover:underline flex items-center gap-1">Xem tất cả <svg class="w-4 h-4"><use href="#i-right"/></svg></a>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-400"><p class="text-sm">Thư viện đang trống.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <a href="#tin-an-ninh" class="block rounded-3xl overflow-hidden shadow-md hover:shadow-lg transition duration-300" aria-label="Toàn dân bảo vệ an ninh Tổ quốc">
+      <div class="relative h-[150px] sm:h-[240px] lg:h-[336px] flex flex-col items-center justify-center text-center overflow-hidden" style="background: radial-gradient(ellipse at 50% 20%, #e23a2b 0%, #b8160f 45%, #7d0b07 100%);">
+        <svg viewBox="0 0 100 100" class="absolute top-[4%] h-[52%] opacity-95" aria-hidden="true"><defs><linearGradient id="star" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#f2a900"/></linearGradient></defs><path d="M50 4 61 38h36L68 59l11 35-29-21-29 21 11-35L3 38h36z" fill="url(#star)"/></svg>
+        <div class="absolute inset-x-0 bottom-0 h-[38%]" style="background: linear-gradient(170deg, transparent 0 30%, rgba(255,205,60,.55) 30% 33%, transparent 33% 100%), linear-gradient(10deg, transparent 0 52%, rgba(255,205,60,.45) 52% 55%, transparent 55% 100%);"></div>
+        <div class="relative mt-[10%] px-4">
+          <div class="font-black uppercase tracking-tight leading-none text-[22px] sm:text-[40px] lg:text-[64px]" style="color:#ffd84a; text-shadow: 0 3px 0 #8a4b00, 0 6px 14px rgba(0,0,0,.45);">Toàn dân bảo vệ an ninh Tổ quốc</div>
+          <div class="font-extrabold uppercase mt-2 sm:mt-4 text-[12px] sm:text-[22px] lg:text-[34px]" style="color:#ffe27a; text-shadow: 0 2px 0 #7a3d00, 0 4px 10px rgba(0,0,0,.4);">Đoàn kết - Chung tay - Giữ gìn bình yên</div>
+        </div>
+      </div>
+    </a>
+
+    <div class="my-12">
+      <h2 class="text-2xl font-bold text-gray-900 mb-6">Tin tức theo chuyên mục</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="bycat"></div>
+    </div>
+  </section>
+
+  <!-- ================= GIỚI THIỆU ================= -->
+  <section class="view space-y-6" data-view="gioi-thieu">
+    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8">
+      <p class="text-xs text-gray-400 mb-2"><a href="#trang-chu" class="hover:text-blue-600">Trang chủ</a> › Giới thiệu</p>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">Giới thiệu thôn Tân Sở</h1>
+      <p class="text-gray-600 mt-3 max-w-3xl leading-relaxed">Thôn mang tên Tân Sở để gợi nhớ thành Tân Sở, nơi vua Hàm Nghi ban chiếu Cần Vương hiệu triệu sĩ phu và Nhân dân phò vua chống giặc Pháp. Thôn nằm ở vùng Cùa của xã Cam Lộ, tỉnh Quảng Trị; thành Tân Sở xưa được dựng trên một bình nguyên đất đỏ bazan, bốn phía là các dãy núi.</p>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+      <div class="lg:col-span-3 bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
+        <h3 class="text-xl font-extrabold text-gray-900 mb-4">Dấu mốc lịch sử</h3>
+        <ol class="space-y-0" id="timeline"></ol>
+      </div>
+      <div class="lg:col-span-2 bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+        <div class="bg-blue-600 text-white font-bold text-lg p-5">TỔ CHỨC THÔN</div>
+        <div class="divide-y divide-gray-100" id="org"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TIN MỚI ================= -->
+  <section class="view space-y-6" data-view="bai-viet">
+    <article id="article" class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden"></article>
+  </section>
+
+  <section class="view space-y-6" data-view="tin-moi">
+    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8">
+      <p class="text-xs text-gray-400 mb-2"><a href="#trang-chu" class="hover:text-blue-600">Trang chủ</a> › Tin mới</p>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">Tin mới</h1>
+      <p class="text-gray-600 mt-2">Tin hoạt động của thôn và các bài báo viết về Tân Sở.</p>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="allnews"></div>
+  </section>
+
+  <!-- ================= TIN AN NINH ================= -->
+  <section class="view space-y-6" data-view="tin-an-ninh">
+    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8">
+      <p class="text-xs text-gray-400 mb-2"><a href="#trang-chu" class="hover:text-blue-600">Trang chủ</a> › Tin an ninh</p>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">Toàn dân bảo vệ an ninh Tổ quốc</h1>
+      <p class="text-gray-600 mt-2">Tin an ninh trật tự, phòng chống tội phạm, cảnh báo lừa đảo trên địa bàn thôn.</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-400"><p class="text-sm">Chuyên mục đang cập nhật bài viết.</p></div>
+  </section>
+
+  <!-- ================= THƯ VIỆN SỐ ================= -->
+  <section class="view space-y-6" data-view="thu-vien-so">
+    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8">
+      <p class="text-xs text-gray-400 mb-2"><a href="#trang-chu" class="hover:text-blue-600">Trang chủ</a> › Thư viện số</p>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">Thư viện số</h1>
+      <p class="text-gray-600 mt-2">Album ảnh của thôn Tân Sở. Bấm vào album hoặc từng ảnh để xem ảnh lớn.</p>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="albums"></div>
+    <h2 class="text-xl font-bold text-gray-900 pt-2">Tất cả ảnh</h2>
+    <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2" id="allpics"></div>
+  </section>
+
+  <!-- ================= DỮ LIỆU THÔN ================= -->
+  <section class="view space-y-6" data-view="du-lieu-thon">
+    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8">
+      <p class="text-xs text-gray-400 mb-2"><a href="#trang-chu" class="hover:text-blue-600">Trang chủ</a> › Dữ liệu thôn</p>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">Dữ liệu thôn</h1>
+      <p class="text-gray-600 mt-2">Số liệu tổng hợp của thôn Tân Sở.</p>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="stats"></div>
+  </section>
+
+  <!-- ================= VĂN HÓA – DU LỊCH ================= -->
+  <section class="view space-y-6" data-view="van-hoa-du-lich">
+    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8">
+      <p class="text-xs text-gray-400 mb-2"><a href="#trang-chu" class="hover:text-blue-600">Trang chủ</a> › Văn hóa – Du lịch</p>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">Văn hóa – Du lịch</h1>
+      <p class="text-gray-600 mt-2">Di tích quốc gia Thành Tân Sở, đền thờ vua Hàm Nghi, nét đẹp làng quê và sản vật xứ Cùa. Bấm vào từng thẻ để đọc bài và xem ảnh.</p>
+    </div>
+    <h2 class="text-2xl font-bold text-gray-900 pt-2">Di tích – Văn hóa</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="culture"></div>
+    <h2 class="text-2xl font-bold text-gray-900 pt-4">Sản vật xứ Cùa</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="products"></div>
+    <h2 class="text-2xl font-bold text-gray-900 pt-4">Nguồn nước xứ Cùa</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="water"></div>
+  </section>
+
+  <!-- ================= LIÊN HỆ ================= -->
+  <section class="view space-y-6" data-view="lien-he">
+    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8">
+      <p class="text-xs text-gray-400 mb-2"><a href="#trang-chu" class="hover:text-blue-600">Trang chủ</a> › Liên hệ</p>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">Liên hệ</h1>
+      <p class="text-gray-600 mt-2">Ban điều hành thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị.</p>
+    </div>
+    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 divide-y divide-gray-100" id="contact"></div>
+  </section>
+
+  <!-- ================= ĐẶT LỊCH / GÓP Ý ================= -->
+  <section class="view space-y-6" data-view="dat-lich"></section>
+  <section class="view space-y-6" data-view="gop-y"></section>
+
+  </div>
+</main>
+
+<footer class="bg-gray-900 text-white py-10 mt-12 border-t border-gray-800">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center md:items-start gap-8">
+    <div class="space-y-3 text-center md:text-left flex-1 border-b md:border-b-0 md:border-r border-gray-800 pb-6 md:pb-0 md:pr-8">
+      <h3 class="text-lg font-bold text-white uppercase tracking-wide">Trang thông tin điện tử Thôn Tân Sở - Xã Cam Lộ</h3>
+      <div class="space-y-1 mt-4">
+        <p class="text-sm text-gray-400 font-medium">Đơn vị quản lý: <span class="text-gray-200">Ban điều hành thôn Tân Sở</span></p>
+        <p class="text-sm text-gray-400 font-medium">Chịu trách nhiệm chính: <span class="text-gray-200" data-fill="truongthon">Đang cập nhật</span></p>
+      </div>
+    </div>
+    <div class="space-y-3 text-center md:text-right flex-1 pt-2 md:pt-0">
+      <p class="text-sm text-gray-400 flex items-center justify-center md:justify-end gap-2 font-medium"><svg class="w-4 h-4 text-blue-400"><use href="#i-pin"/></svg><span class="text-gray-200">Nhà văn hóa thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị</span></p>
+      <p class="text-sm text-gray-400 flex items-center justify-center md:justify-end gap-2 font-medium"><svg class="w-4 h-4 text-blue-400"><use href="#i-phone"/></svg><span class="text-gray-200" data-fill="sdt">Số điện thoại đang cập nhật</span></p>
+    </div>
+  </div>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-6 border-t border-gray-800 text-center">
+    <p class="text-xs text-gray-500">© 2026 Trang thông tin điện tử Thôn Tân Sở - Xã Cam Lộ, tỉnh Quảng Trị · tanso.ap.vn · Bản thử nghiệm. · <button type="button" data-app-open class="underline text-gray-300 hover:text-white">Cài app &amp; nhận thông báo</button></p><details class="mt-3 text-[11px] text-gray-400"><summary class="cursor-pointer hover:text-gray-200">Nguồn ảnh</summary>
+<ul class="mt-2 space-y-1 leading-relaxed">
+<li>Ảnh di tích, hoạt động văn hóa, sản vật và đường hoa thôn Tân Sở – Ban điều hành thôn cung cấp.</li>
+<li>Đường vào vùng Cùa, Cam Lộ – Phương Huy, Wikimedia Commons, CC0. <a class="underline" target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Cam_L%E1%BB%99_th5n2023_(%C4%91%C6%B0%E1%BB%9Dng_v%C3%B4_v%C3%B9ng_C%C3%B9a,_ch%E1%BB%97_tr%E1%BB%91ng)_(3).jpg">Xem</a></li>
+<li>Sơ đồ thành cổ Tân Sở – Lưu Ly, Wikimedia Commons, <a class="underline" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/3.0/deed.vi">CC BY 3.0</a>. <a class="underline" target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:S%C6%A1_%C4%91%E1%BB%93_th%C3%A0nh_c%E1%BB%95_T%C3%A2n_S%E1%BB%9F.svg">Xem</a></li>
+<li>Vua Hàm Nghi tại Alger (khoảng 1900) – ảnh tư liệu, phạm vi công cộng. <a class="underline" target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Vua_H%C3%A0m_Nghi_n%C4%83m_1900.jpg">Xem</a></li>
+<li>Chân dung vua Hàm Nghi – Ngô Tất Tố, “Những trận đổ máu” (1935), phạm vi công cộng. <a class="underline" target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Portrait_of_Ham_Nghi.jpg">Xem</a></li>
+<li>Dụ Cần Vương trong Châu bản triều Nguyễn (1885) – Trung tâm Lưu trữ quốc gia I, phạm vi công cộng. <a class="underline" target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:B%E1%BA%A3n_D%E1%BB%A5_C%E1%BA%A7n_v%C6%B0%C6%A1ng_duy_nh%E1%BA%A5t_trong_Ch%C3%A2u_b%E1%BA%A3n_tri%E1%BB%81u_Nguy%E1%BB%85n_%C4%91%E1%BB%81_ng%C3%A0y_12_th%C3%A1ng_6_n%C4%83m_H%C3%A0m_Nghi_nguy%C3%AAn_ni%C3%AAn_(1885).jpg">Xem</a></li>
+<li>Chiếu Cần Vương – triều Nguyễn, phạm vi công cộng. <a class="underline" target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Chieu_Can_Vuong.jpg">Xem</a></li>
+</ul></details>
+  </div>
+</footer>
+
+<!-- ================= XEM ẢNH ================= -->
+<div id="lb" class="fixed inset-0 z-[2000] hidden bg-black/90 flex-col" role="dialog" aria-modal="true" aria-label="Xem ảnh">
+  <div class="flex items-center justify-between gap-3 px-4 py-3 text-white"><div class="min-w-0"><p id="lb-title" class="font-bold text-sm truncate"></p><p id="lb-count" class="text-xs text-white/60"></p></div><div class="flex items-center gap-2 shrink-0"><a id="lb-link" href="#" class="hidden sm:inline-flex px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold">Đọc bài viết</a><button type="button" id="lb-x" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-2xl leading-none" aria-label="Đóng">&times;</button></div></div>
+  <div class="relative flex-1 min-h-0 flex items-center justify-center px-2 sm:px-16">
+    <button type="button" id="lb-prev" class="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 text-white text-2xl z-10" aria-label="Ảnh trước">&lsaquo;</button>
+    <img id="lb-img" src="" alt="" class="max-w-full max-h-full object-contain select-none">
+    <button type="button" id="lb-next" class="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 text-white text-2xl z-10" aria-label="Ảnh sau">&rsaquo;</button>
+  </div>
+  <p id="lb-cap" class="text-center text-white/90 text-sm px-6 py-3"></p>
+  <div id="lb-strip" class="flex gap-2 overflow-x-auto px-4 pb-4 justify-start sm:justify-center"></div>
+</div>
+
+<!-- ================= APP (PWA) ================= -->
+<div id="app-bar" class="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-[1400] hidden max-w-[calc(100vw-6.5rem)] sm:max-w-sm">
+  <div class="bg-white/95 backdrop-blur-2xl rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.18)] border border-gray-100 p-3 pr-4 flex items-center gap-3">
+    <img src="/icons/icon-192.png" alt="" class="w-11 h-11 rounded-2xl shrink-0">
+    <button type="button" data-app-open class="text-left min-w-0">
+      <span class="block text-[13px] font-extrabold text-gray-900 leading-tight">Cài app Thôn Tân Sở</span>
+      <span class="block text-[11px] text-gray-500 leading-snug">Nhận thông báo khi thôn có tin mới</span>
+    </button>
+    <button type="button" id="app-bar-x" aria-label="Ẩn" class="ml-auto w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 shrink-0"><svg class="w-4 h-4"><use href="#i-x"/></svg></button>
+  </div>
+</div>
+<div id="app-modal" class="fixed inset-0 z-[2000] hidden items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="app-h">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-7 animate-modal relative max-h-[90vh] overflow-y-auto">
+    <button type="button" data-app-close class="absolute top-4 right-4 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600"><svg class="w-5 h-5"><use href="#i-x"/></svg></button>
+    <img src="/icons/icon-192.png" alt="" class="w-14 h-14 rounded-2xl shadow-lg mb-4">
+    <h3 id="app-h" class="text-xl font-extrabold text-gray-900">App Thôn Tân Sở</h3>
+    <p class="text-sm text-gray-600 mt-2 leading-relaxed">Cài lên điện thoại để mở nhanh như ứng dụng và nhận thông báo mỗi khi thôn đăng tin, thông báo mới. Miễn phí, không cần tài khoản.</p>
+    <div class="mt-5 rounded-2xl bg-gray-50 border border-gray-100 p-4">
+      <p class="text-xs font-extrabold text-indigo-600 uppercase tracking-wide">Bước 1 · Cài app</p>
+      <div id="app-installed" class="hidden mt-2 text-sm font-semibold text-green-700">Đã cài – bà con đang dùng app Thôn Tân Sở.</div>
+      <button type="button" id="app-install" class="hidden mt-3 w-full bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-bold py-3 rounded-xl text-sm shadow-md">Cài app vào điện thoại</button>
+      <ol id="app-ios" class="hidden mt-2 text-sm text-gray-700 space-y-1.5 list-decimal pl-5">
+        <li>Mở trang này bằng <b>Safari</b>.</li>
+        <li>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên) ở cuối màn hình.</li>
+        <li>Chọn <b>Thêm vào MH chính</b> (Add to Home Screen) → <b>Thêm</b>.</li>
+        <li>Mở app <b>Thôn Tân Sở</b> vừa xuất hiện trên màn hình chính, rồi làm Bước 2.</li>
+      </ol>
+      <ol id="app-other" class="hidden mt-2 text-sm text-gray-700 space-y-1.5 list-decimal pl-5">
+        <li>Mở trang bằng <b>Chrome</b> trên điện thoại Android.</li>
+        <li>Bấm menu <b>⋮</b> góc trên → <b>Cài đặt ứng dụng</b> (hoặc <b>Thêm vào màn hình chính</b>).</li>
+      </ol>
+    </div>
+    <div class="mt-3 rounded-2xl bg-gray-50 border border-gray-100 p-4">
+      <p class="text-xs font-extrabold text-indigo-600 uppercase tracking-wide">Bước 2 · Bật thông báo</p>
+      <button type="button" id="app-push" class="mt-3 w-full bg-gray-900 hover:bg-black text-white font-bold py-3 rounded-xl text-sm">Nhận thông báo tin mới</button>
+      <p id="app-push-msg" class="mt-2 text-xs text-gray-500 leading-relaxed"></p>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL (Đăng nhập / Đăng ký) ================= -->
+<div id="auth" class="fixed inset-0 z-[2000] hidden items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="auth-h">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 animate-modal relative">
+    <button type="button" data-close class="absolute top-4 right-4 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600"><svg class="w-5 h-5"><use href="#i-x"/></svg></button>
+    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center mb-4 shadow-lg"><svg class="w-7 h-7"><use href="#i-shield"/></svg></div>
+    <h3 id="auth-h" class="text-xl font-extrabold text-gray-900">Tài khoản người dân</h3>
+    <p class="text-sm text-gray-600 mt-2 leading-relaxed">Chức năng đăng nhập, đăng ký sẽ mở ở giai đoạn 2 của trang. Hiện bà con xem tin, gửi góp ý và đặt lịch mà không cần tài khoản.</p>
+    <a href="#gop-y" data-close class="mt-6 w-full inline-flex justify-center bg-gray-900 hover:bg-black text-white font-bold py-3.5 rounded-xl transition text-sm">Gửi ý kiến - Góp ý</a>
+  </div>
+</div>
+
+<!-- ================= TRỢ LÝ CỦA THÔN ================= -->
+<div class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[1500] flex flex-col items-end gap-3">
+  <div id="chat" class="hidden w-[calc(100vw-2rem)] sm:w-[400px] h-[460px] sm:h-[550px] max-h-[75vh] bg-white/95 backdrop-blur-2xl rounded-[2rem] sm:rounded-[2.5rem] sm:rounded-br-none shadow-[0_30px_60px_-15px_rgba(0,0,0,0.3)] flex-col overflow-hidden border border-white/50 animate-modal">
+    <div class="bg-gradient-to-r from-red-600 to-red-700 p-5 text-white shrink-0 flex items-center justify-between shadow-lg relative z-10">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center border border-white/30"><svg class="w-5 h-5"><use href="#i-bot"/></svg></div>
+        <div>
+          <h3 class="font-black text-sm uppercase tracking-widest leading-none">Trợ lý của thôn</h3>
+          <div class="flex items-center gap-1.5 mt-1"><span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span><span class="text-[9px] opacity-80 font-bold uppercase tracking-wider">Trả lời tự động 24/7</span></div>
+        </div>
+      </div>
+      <button type="button" id="chat-x" aria-label="Đóng" class="text-white/70 hover:text-white transition-colors"><svg class="w-6 h-6"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="msgs" class="flex-1 overflow-y-auto min-h-0 p-5 space-y-3 bg-gray-50/50 scroll-smooth"></div>
+    <div class="px-4 pt-2 flex flex-wrap gap-1.5" id="chips"></div>
+    <form id="chat-f" class="p-4 flex gap-2 shrink-0">
+      <input id="chat-in" autocomplete="off" placeholder="Nhập câu hỏi..." class="flex-1 min-w-0 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-red-500/40">
+      <button class="w-12 h-12 rounded-2xl bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-md" aria-label="Gửi"><svg class="w-5 h-5"><use href="#i-send"/></svg></button>
+    </form>
+  </div>
+  <button type="button" id="chat-open" class="relative group w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-gradient-to-br from-red-500 to-red-700 text-white shadow-[0_20px_50px_rgba(0,0,0,0.3)] flex items-center justify-center hover:scale-105 transition" aria-label="Chat với trợ lý của thôn">
+    <svg class="w-8 h-8"><use href="#i-msg"/></svg>
+    <span class="absolute bottom-1 right-1 w-4 h-4 bg-green-500 border-2 border-white rounded-full shadow-lg"></span>
+    <span class="absolute bottom-1 right-1 w-4 h-4 bg-green-500 rounded-full animate-ping opacity-50"></span>
+    <span class="absolute -top-11 right-0 bg-white/90 backdrop-blur-md text-xs font-black text-red-600 px-4 py-2 rounded-full shadow-xl opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap border border-red-50">NHẤN ĐỂ CHAT VỚI TRỢ LÝ</span>
+  </button>
+</div>
+
+<script>
+{
+  /* ====== NỘI DUNG – sửa tại đây khi có thông tin, ảnh của thôn ====== */
+  const VILLAGE = { truongthon: 'Trưởng thôn Nguyễn Ngọc Thanh', sdt: '' };
+  const MAPS = 'https://www.google.com/maps/search/?api=1&query=%C4%90%E1%BB%81n%20th%E1%BB%9D%20vua%20H%C3%A0m%20Nghi%20Cam%20L%E1%BB%99%20Qu%E1%BA%A3ng%20Tr%E1%BB%8B';
+  const SLIDES = [
+    { tag: 'Tin mới', title: 'TÂN TRƯỞNG THÔN TÂN SỞ', text: 'Ngày 29/11/2026, đồng chí Nguyễn Ngọc Thanh trúng cử Trưởng thôn Tân Sở tại Hội nghị bầu cử Trưởng thôn.', img: '/images/hoi-nghi-bau-truong-thon.jpg', pos: 'center 62%', ph: 1, href: '#bai-truong-thon-2026' },
+    { tag: 'Giới thiệu', title: 'THÔN TÂN SỞ', text: 'Thôn mang tên Tân Sở để gợi nhớ thành Tân Sở, nơi vua Hàm Nghi ban chiếu Cần Vương ngày 13/7/1885, hiệu triệu sĩ phu và Nhân dân phò vua chống giặc Pháp.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Cam_L%E1%BB%99_th5n2023_%28%C4%91%C6%B0%E1%BB%9Dng_v%C3%B4_v%C3%B9ng_C%C3%B9a%2C_ch%E1%BB%97_tr%E1%BB%91ng%29_%283%29.jpg/960px-Cam_L%E1%BB%99_th5n2023_%28%C4%91%C6%B0%E1%BB%9Dng_v%C3%B4_v%C3%B9ng_C%C3%B9a%2C_ch%E1%BB%97_tr%E1%BB%91ng%29_%283%29.jpg', pos: 'center 70%', credit: 'Ảnh: Phương Huy / Wikimedia Commons (CC0)', ph: 1, href: '#gioi-thieu' },
+    { tag: 'Di tích', title: 'THÀNH TÂN SỞ', text: 'Kinh đô dự phòng của triều Nguyễn, khởi công năm 1883 trên bình nguyên đất đỏ bazan; được xếp hạng Di tích lịch sử quốc gia năm 1995.', img: '/images/thanh-tan-so/01.jpg', pos: 'center 60%', inset: '/images/so-do-thanh-tan-so.png', credit: 'Sơ đồ: Lưu Ly / Wikimedia Commons (CC BY 3.0)', ph: 2, href: '#bai-thanh-tan-so' },
+    { tag: 'Di tích', title: 'ĐỀN THỜ VUA HÀM NGHI', text: 'Đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương khánh thành tháng 7/2020; long vị nhà vua được rước từ Thế Miếu trong Hoàng thành Huế về thờ.', img: '/images/den-tho/01.jpg', pos: 'center 60%', credit: '', ph: 3, href: '#bai-den-tho-ham-nghi' },
+    { tag: 'Lịch sử', title: 'CHIẾU CẦN VƯƠNG', text: 'Từ thành Tân Sở, vua Hàm Nghi ban chiếu Cần Vương, mở đầu phong trào chống thực dân Pháp lan rộng khắp cả nước.', img: '/images/bia-can-vuong/04.jpg', pos: 'center 50%', credit: '', ph: 4, href: '#bai-bia-chieu-can-vuong' },
+    { tag: 'Sản vật', title: 'SẢN VẬT XỨ CÙA', text: 'Hồ tiêu Cùa đạt OCOP từ năm 2019, gà Cùa, chè cổ thụ và cao dược liệu làng nghề Định Sơn.', img: '/images/ho-tieu/01.jpg', pos: 'center 45%', credit: '', ph: 5, href: '#van-hoa-du-lich' },
+  ];
+  const POSTS = [
+    { tag: 'Tin tức sự kiện', date: '29/11/2026', title: 'Đồng chí Nguyễn Ngọc Thanh trúng cử Trưởng thôn Tân Sở', text: 'Tại Hội nghị bầu cử Trưởng thôn do UBND xã Cam Lộ và thôn Tân Sở tổ chức, đồng chí Nguyễn Ngọc Thanh đã nhận được sự tín nhiệm của bà con Nhân dân, trúng cử Trưởng thôn Tân Sở.', url: '#bai-truong-thon-2026', img: '/images/hoi-nghi-bau-truong-thon.jpg',
+      caption: 'Các đại biểu tặng hoa chúc mừng và chụp ảnh lưu niệm cùng tân Trưởng thôn tại Hội nghị bầu cử Trưởng thôn Tân Sở.',
+      body: [
+        'Ngày 29/11/2026, tại hội trường thôn, thôn Tân Sở (xã Cam Lộ, tỉnh Quảng Trị) tổ chức Hội nghị bầu cử Trưởng thôn. Hội nghị có sự tham dự của đại diện Ủy ban nhân dân xã Cam Lộ, Chi ủy, Ban công tác Mặt trận thôn, các chi hội đoàn thể, lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở cùng cử tri đại diện các hộ gia đình trong thôn.',
+        'Hội nghị diễn ra trong không khí dân chủ, đoàn kết và phấn khởi. Với sự tín nhiệm của bà con Nhân dân, đồng chí Nguyễn Ngọc Thanh đã trúng cử Trưởng thôn Tân Sở.',
+        'Phát biểu chúc mừng, các đại biểu mong đồng chí Nguyễn Ngọc Thanh luôn phát huy tinh thần trách nhiệm, đoàn kết, tận tụy, gần dân, sát dân, hết lòng vì công việc chung; cùng Chi ủy, Ban công tác Mặt trận và Nhân dân xây dựng thôn Tân Sở ngày càng đoàn kết, phát triển và văn minh.',
+        'Trang thông tin điện tử thôn Tân Sở xin chúc mừng đồng chí Nguyễn Ngọc Thanh đã nhận được sự tín nhiệm của bà con Nhân dân. Đây vừa là niềm vinh dự, vừa là trách nhiệm lớn lao. Chúc đồng chí hoàn thành xuất sắc nhiệm vụ được giao!'
+      ] },
+    { tag: 'Thông báo', date: '28/11/2026', title: 'Trang thông tin điện tử thôn Tân Sở chạy thử nghiệm', text: 'Bà con có ý kiến về nội dung, hình ảnh của trang xin gửi qua mục Gửi ý kiến - Góp ý.', url: '#gop-y', img: '' },
+    { tag: 'Văn hóa – Lịch sử', date: '23/07/2026', title: 'Tên thôn gợi nhớ thành Tân Sở', text: 'Sau sắp xếp đơn vị hành chính, thôn Tân Sở ở xã Cam Lộ được đặt tên để gợi nhớ thành Tân Sở, nơi vua Hàm Nghi ban chiếu Cần Vương. (Báo Quảng Trị)', url: 'https://baomoi.com/ten-lang-o-lai-c55675143.epi', img: '/images/so-do-thanh-tan-so.png' },
+    { tag: 'Tin tức sự kiện', date: '23/12/2025', title: 'Khắc chiếu Cần Vương lên bia đá hơn 11 tấn', text: 'Tấm bia granite khắc toàn văn chiếu Cần Vương bằng chữ Hán và chữ Việt được đặt tại đền thờ vua Hàm Nghi, do con em Cam Lộ đóng góp. (Tuổi Trẻ)', url: 'https://tuoitre.vn/khac-chieu-can-vuong-len-bia-da-11-tan-2025122310424556.htm', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Chieu_Can_Vuong.jpg/960px-Chieu_Can_Vuong.jpg' },
+    { tag: 'Tin tức sự kiện', date: '13/07/2025', title: 'Kỷ niệm 140 năm ngày vua Hàm Nghi ban chiếu Cần Vương', text: 'UBND xã Cam Lộ tổ chức lễ kỷ niệm tại đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương, thuộc Di tích quốc gia Thành Tân Sở. (Nhân Dân)', url: 'https://nhandan.vn/ocop/ky-niem-140-nam-ngay-vua-ham-nghi-ban-chieu-can-vuong-post893453.html', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Portrait_of_Ham_Nghi.jpg/960px-Portrait_of_Ham_Nghi.jpg' },
+    { tag: 'Văn hóa – Lịch sử', date: '07/11/2024', title: 'Tiếp nhận kỷ vật của vua Hàm Nghi tại Thành Tân Sở', text: 'Hậu duệ nhà vua trao tặng đôi đũa hải mã, bộ tiềm, ống tăm và ống điếu; khai trương không gian trưng bày hiện vật về phong trào Cần Vương. (Tuổi Trẻ)', url: 'https://tuoitre.vn/tiep-nhan-doi-dua-hai-ma-bo-tiem-ong-dieu-tung-duoc-vua-ham-nghi-su-dung-20241107135348353.htm', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Vua_H%C3%A0m_Nghi_n%C4%83m_1900.jpg/960px-Vua_H%C3%A0m_Nghi_n%C4%83m_1900.jpg' },
+  ];
+  const TIMELINE = [
+    ['1883', 'Khởi công thành Tân Sở, kinh đô dự phòng của triều Nguyễn.'],
+    ['1885', 'Kinh thành Huế thất thủ; vua Hàm Nghi cùng Phụ chính Tôn Thất Thuyết rút lên thành Tân Sở, ban chiếu Cần Vương ngày 13/7.'],
+    ['1995', 'Thành Tân Sở được xếp hạng Di tích lịch sử quốc gia.'],
+    ['2020', 'Khánh thành đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương, dịp kỷ niệm 135 năm ban chiếu.'],
+    ['2024', 'Khai trương không gian trưng bày hiện vật, tư liệu về vua Hàm Nghi; hậu duệ nhà vua trao tặng kỷ vật.'],
+    ['2025', 'Lễ kỷ niệm 140 năm ngày ban chiếu Cần Vương (13/7); tháng 12, bia đá khắc toàn văn chiếu được đặt tại đền.'],
+    ['Nay', 'Sau sắp xếp đơn vị hành chính, thôn mang tên Tân Sở, thuộc xã Cam Lộ, tỉnh Quảng Trị.'],
+  ];
+  const ORG = ['Bí thư Chi bộ', 'Trưởng thôn', 'Trưởng Ban công tác Mặt trận', 'Chi hội trưởng Phụ nữ', 'Chi hội trưởng Nông dân', 'Chi hội trưởng Cựu chiến binh', 'Bí thư Chi đoàn', 'Tổ công nghệ số cộng đồng'];
+  const STATS = [
+    ['25,4 ha', 'Khu di tích quốc gia Thành Tân Sở'], ['khoảng 3 ha', 'Khuôn viên đền thờ vua Hàm Nghi'],
+    ['17 thôn', 'Thuộc xã Cam Lộ sau sắp xếp'], ['29 bức tranh', 'Bản sao tranh vua Hàm Nghi đang trưng bày'],
+    ['—', 'Diện tích tự nhiên của thôn'], ['—', 'Số hộ'], ['—', 'Số nhân khẩu'], ['—', 'Số xóm, tổ dân cư'],
+  ];
+  const CULTURE = [
+    { tag: 'Di tích', title: 'Đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương', text: 'Kiến trúc mô phỏng thời Nguyễn, rộng khoảng 3 ha. Long vị nhà vua được rước từ Thế Miếu (Huế) về thờ tại đền.' },
+    { tag: 'Di tích', title: 'Không gian trưng bày hiện vật', text: 'Kỷ vật do hậu duệ nhà vua trao tặng, tư liệu về phong trào Cần Vương và 29 bức tranh bản sao vua vẽ thời lưu đày ở Alger.' },
+    { tag: 'Di sản', title: 'Giếng cổ và chè cổ thụ vùng Cùa', text: 'Xã Cam Lộ còn khoảng 15 giếng cổ; những vườn chè cổ thụ vùng Cùa được ví là “lá phổi” của vùng đất này.' },
+  ];
+  const PRODUCTS = [
+    { tag: 'OCOP', title: 'Hồ tiêu Cùa', text: 'Sản phẩm OCOP từ năm 2019; vùng Cùa nằm trong vùng chỉ dẫn địa lý hồ tiêu Quảng Trị.' },
+    { tag: 'Đặc sản', title: 'Gà Cùa', text: 'Nông sản thế mạnh của vùng Cùa, được chăn nuôi theo hướng an toàn sinh học.' },
+    { tag: 'Đặc sản', title: 'Chè xứ Cùa', text: 'Những vườn chè cổ thụ độc đáo trên đất đỏ bazan.' },
+    { tag: 'Làng nghề', title: 'Cao dược liệu Định Sơn', text: 'Làng nghề nấu cao dược liệu hơn 20 năm ở vùng Cùa, xã Cam Lộ.' },
+  ];
+  const WATER = [
+    { tag: 'Di sản', title: 'Giếng cổ ở Cùa', url: '#bai-gieng-co-cua', id: 'gieng-co-cua', img: '/images/nuoc-tan-so/02.jpg',
+      text: 'Khoảng 15 giếng cổ kiểu Chăm xây bằng đá ong, lót gỗ trai, nước quanh năm không cạn, mát về hè, ấm về đông. Năm 1885, nước giếng nơi đây từng được lấy phục vụ vua Hàm Nghi khi ở thành Tân Sở.',
+      caption: 'Bà con bên giếng cổ đã được phục dựng ở vùng Cùa.',
+      body: [
+        'Cùa là tên gọi xưa của vùng đất gồm hai xã Cam Chính và Cam Nghĩa cũ, nay thuộc xã Cam Lộ, tỉnh Quảng Trị. Bên cạnh hồ tiêu, gà Cùa và những vườn chè cổ thụ, xứ Cùa còn giữ một di sản ít nơi có được: hệ thống giếng cổ đã nuôi sống nhiều thế hệ người dân.',
+        'Theo khảo sát bước đầu, vùng Cùa hiện còn khoảng 15 giếng cổ. Riêng xã Cam Chính, bản đồ làng vẽ năm 1900 đã ghi 11 giếng. Người cao tuổi kể giếng ở thôn Bảng Sơn, quen gọi là giếng Cây Phượng, có tuổi khoảng 500 năm; giới nghiên cứu cũng cho rằng các giếng có niên đại khoảng 5 thế kỷ và mang dấu ấn kỹ thuật của người Chăm.',
+        'Giếng thường được xây ở chân đồi để đón mạch nước ngầm, lưng tựa đồi đất đỏ, mặt hướng ra ruộng đồng. Thành giếng xếp bằng đá ong (đá tổ ong), đáy lót gỗ trai – những vật liệu bền bỉ với thời gian; nhiều giếng còn nguyên lớp đáy gỗ trai hai tầng. Mỗi giếng thường chia hai ngăn, một ngăn lấy nước uống, một ngăn để tắm giặt.',
+        { img: '/images/nuoc-tan-so/01.jpg', cap: 'Mạch nước trong vắt dưới lòng giếng cổ.' },
+        'Điều đặc biệt là nước giếng quanh năm không cạn, kể cả những mùa nắng hạn kéo dài; nước trong, mát về mùa hè và ấm về mùa đông. Người dân vùng Cùa có câu: chè vùng Cùa om với nước giếng cổ thì ngon không gì bằng.',
+        'Giếng cổ Cùa còn gắn với lịch sử thành Tân Sở. Năm 1885, khi vua Hàm Nghi ở thành Tân Sở thuộc làng Mai Đàn, quân lính đã lấy nước từ các giếng trong vùng để phục vụ nhà vua. Trước khi có nước máy và giếng khoan, đây là nguồn nước chính của cả làng; người xưa coi giếng là “long mạch” của làng.',
+        'Qua chiến tranh và thiên tai, nhiều giếng từng bị vùi lấp. Những năm gần đây, người dân, con em xa quê cùng chính quyền địa phương đã chung tay phục dựng. Giếng Đình (thôn Mai Đàn, Mai Lộc 2) được khôi phục năm 2024 với gần 100 triệu đồng do người dân và cán bộ đóng góp; giếng Bảng Sơn cũng được người dân Mai Lộc 2 và Mai Đàn phục dựng trong năm 2024. Riêng giếng Cây Phượng, bà con và con em xa quê đã góp gần 120 triệu đồng cùng hàng trăm ngày công trong 5 năm. Mỗi giếng cần khoảng 50–100 triệu đồng để phục dựng.',
+        'Nghị quyết Đại hội Đảng bộ xã Cam Chính nhiệm kỳ 2025–2030 xác định phục dựng giếng cổ là một nhiệm vụ ưu tiên theo phương châm Nhà nước và Nhân dân cùng làm. Địa phương định hướng kết nối giếng cổ với đền thờ vua Hàm Nghi, các vườn chè cổ thụ và ẩm thực gà Cùa để phát triển du lịch cộng đồng.',
+        { img: '/images/nuoc-tan-so/02.jpg', cap: 'Bà con bên giếng cổ đã được phục dựng.' }
+      ],
+      links: [['Báo Nhân Dân – Phát triển du lịch ở vùng đất cách mạng', 'https://nhandan.vn/phat-trien-du-lich-o-vung-dat-cach-mang-post948989.html'], ['Báo Quảng Trị – Restoring the dragon vein of the village', 'https://en.baoquangtri.vn/restoring-the-dragon-vein-of-the-village-194348.htm']] },
+    { tag: 'Sản phẩm', title: 'Nước lọc Tân Sở – Cùa', url: '#bai-nuoc-loc-tan-so', img: '',
+      text: 'Sản phẩm nước uống mang tên quê hương Tân Sở – Cùa, vùng đất nổi tiếng với mạch nước ngầm trong lành. Thông tin cơ sở sản xuất, quy cách và nơi bán đang được cập nhật.',
+      caption: 'Ảnh sản phẩm đang được cập nhật.',
+      body: [
+        'Nước lọc Tân Sở – Cùa là sản phẩm nước uống mang tên quê hương, gắn với niềm tự hào về nguồn nước của vùng đất Cùa – nơi có hệ thống giếng cổ mấy trăm năm mạch nước không cạn, trong mát quanh năm.',
+        'Sản phẩm nước uống đóng chai, đóng bình phải được sản xuất tại cơ sở đủ điều kiện an toàn thực phẩm và công bố đạt Quy chuẩn kỹ thuật quốc gia QCVN 6-1:2010/BYT đối với nước khoáng thiên nhiên và nước uống đóng chai.',
+        'Trang thông tin thôn đang tổng hợp thông tin chính thức của sản phẩm để giới thiệu tới bà con và du khách: cơ sở sản xuất, địa chỉ, nguồn nước, giấy chứng nhận và kết quả kiểm nghiệm, quy cách (chai, bình), giá bán, nơi phân phối và số điện thoại liên hệ.',
+        'Cơ sở sản xuất có nhu cầu giới thiệu sản phẩm xin liên hệ Ban điều hành thôn Tân Sở hoặc gửi thông tin qua mục Gửi ý kiến – Góp ý.'
+      ],
+      facts: [['Cơ sở sản xuất', ''], ['Địa chỉ', ''], ['Nguồn nước', ''], ['Quy chuẩn công bố', ''], ['Quy cách', ''], ['Giá bán', ''], ['Liên hệ đặt hàng', '']] },
+  ];
+  const ARTICLES = [
+ {
+  "id": "thanh-tan-so",
+  "group": "culture",
+  "tag": "Di tích quốc gia",
+  "title": "Thành Tân Sở – kinh đô kháng chiến cuối thế kỷ XIX",
+  "album": "Toàn cảnh Thành Tân Sở",
+  "text": "Nơi vua Hàm Nghi ban Chiếu Cần Vương ngày 13/7/1885, mở đầu phong trào yêu nước chống thực dân Pháp lan rộng khắp cả nước.",
+  "body": [
+   {
+    "img": "/images/thanh-tan-so/01.jpg",
+    "cap": "Toàn cảnh khu Di tích quốc gia Thành Tân Sở giữa vùng đồi đất đỏ xứ Cùa."
+   },
+   "Thành Tân Sở nằm trên vùng đồi đất đỏ bazan xứ Cùa, nay thuộc thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị. Năm 1883, phe chủ chiến của triều Nguyễn cho khởi công xây dựng thành làm kinh đô dự phòng, chuẩn bị cho cuộc kháng chiến lâu dài chống thực dân Pháp.",
+   {
+    "h": "Nơi khởi phát phong trào Cần Vương"
+   },
+   "Sau biến cố kinh thành Huế thất thủ năm 1885, vua Hàm Nghi cùng Phụ chính đại thần Tôn Thất Thuyết rời kinh thành. Ngày 10/7/1885, đoàn hộ tống nhà vua khoảng 500 người từ thành Quảng Trị lên đến Tân Sở. Ba ngày sau, ngày 13/7/1885, Chiếu Cần Vương được ban ra ngay tại đây, kêu gọi quan lại, sĩ phu và Nhân dân đứng lên giúp vua cứu nước.",
+   "Lời hiệu triệu ấy đã khởi nguồn cho phong trào yêu nước với hàng trăm cuộc khởi nghĩa, quy tụ hàng vạn sĩ phu và Nhân dân đứng lên chống thực dân Pháp cuối thế kỷ XIX, đầu thế kỷ XX. Vùng đất Tân Sở vì thế trở thành một địa chỉ đỏ trong lịch sử đấu tranh giữ nước của dân tộc.",
+   {
+    "img": "/images/thanh-tan-so/02.jpg",
+    "cap": "Đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương nhìn từ trên cao: cổng tam quan, sân đền và chính điện."
+   },
+   {
+    "h": "Từ dấu tích xưa đến không gian tưởng niệm hôm nay"
+   },
+   "Thành Tân Sở được xếp hạng Di tích lịch sử quốc gia năm 1995. Qua thời gian và chiến tranh, dấu tích thành xưa hầu như không còn. Thực hiện chủ trương giữ gìn và phát huy giá trị di sản, tỉnh Quảng Trị đã xây dựng Đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương ngay trong khu di tích. Công trình khánh thành tháng 7/2020, đúng dịp kỷ niệm 135 năm ngày ban Chiếu Cần Vương. Toàn khu di tích hiện có diện tích 25,4 ha.",
+   "Hằng năm, vào ngày 13/7, Đảng bộ, chính quyền và Nhân dân địa phương tổ chức dâng hương tưởng niệm vua Hàm Nghi và các bậc tiền nhân. Thôn mới sau sắp xếp đơn vị hành chính được đặt tên Tân Sở cũng để gợi nhớ vùng đất lịch sử này. Giữ gìn di tích, tiếp nối truyền thống yêu nước là niềm tự hào và trách nhiệm của mỗi người dân Tân Sở hôm nay."
+  ],
+  "links": [
+   [
+    "Báo Nhân Dân – Kỷ niệm 140 năm ngày vua Hàm Nghi ban Chiếu Cần Vương",
+    "https://nhandan.vn/ocop/ky-niem-140-nam-ngay-vua-ham-nghi-ban-chieu-can-vuong-post893453.html"
+   ],
+   [
+    "Tạp chí Luật sư Việt Nam – Thành Tân Sở nơi lưu giữ dấu tích lịch sử hào hùng",
+    "https://lsvn.vn/thanh-tan-so-noi-luu-giu-dau-tich-lich-su-hao-hung-duoi-thoi-vua-ham-nghi1625247094-a105794.html"
+   ],
+   [
+    "Báo Tiền Phong – Khắc Chiếu Cần Vương lên bia đá 11 tấn",
+    "https://tienphong.vn/khac-chieu-can-vuong-len-bia-da-11-tan-post1806844.html"
+   ],
+   [
+    "Báo Quảng Trị – Tên làng ở lại",
+    "https://baomoi.com/ten-lang-o-lai-c55675143.epi"
+   ]
+  ]
+ },
+ {
+  "id": "den-tho-ham-nghi",
+  "group": "culture",
+  "tag": "Di tích",
+  "title": "Đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương",
+  "album": "Đền thờ vua Hàm Nghi – Hoạt động văn hóa",
+  "text": "Công trình mang kiến trúc cung đình triều Nguyễn, nơi tri ân vị vua yêu nước và các tướng sĩ Cần Vương, đồng thời là địa chỉ giáo dục truyền thống cho các thế hệ.",
+  "body": [
+   {
+    "img": "/images/den-tho/01.jpg",
+    "cap": "Mặt tiền chính điện Đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương."
+   },
+   "Đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương được xây dựng trong khuôn viên Di tích quốc gia Thành Tân Sở. Công trình khởi công ngày 13/7/2018, khánh thành tháng 7/2020, rộng khoảng 3 ha, thiết kế mô phỏng kiến trúc thời Nguyễn với chính điện 5 gian uy nghiêm.",
+   {
+    "img": "/images/den-tho/10.jpg",
+    "cap": "Mái ngói, bờ nóc và đầu đao được trang trí theo lối kiến trúc cung đình Huế."
+   },
+   "Ngày 12/7/2020, tỉnh Quảng Trị tổ chức lễ cung rước long vị vua Hàm Nghi từ Thế Miếu trong Hoàng thành Huế về an vị tại đền, cùng bài vị các tướng sĩ Cần Vương. Ngày 7/11/2024, không gian trưng bày hiện vật, tư liệu về vua Hàm Nghi và phong trào Cần Vương được khai trương; hậu duệ nhà vua trao tặng những kỷ vật vua từng sử dụng như đũa hải mã, bộ tiềm, ống tăm, ống điếu. Tại đây còn trưng bày 29 bức tranh bản sao do nhà vua vẽ trong thời gian bị lưu đày ở Alger.",
+   {
+    "h": "Địa chỉ đỏ giáo dục truyền thống"
+   },
+   "Đền thờ là nơi tổ chức lễ kỷ niệm ngày ban Chiếu Cần Vương 13/7 hằng năm, Tết trồng cây “Đời đời nhớ ơn Bác Hồ”, và nhiều hoạt động về nguồn của cán bộ, đoàn viên, học sinh trong và ngoài tỉnh. Mỗi chuyến tham quan là một bài học lịch sử sinh động về lòng yêu nước, ý chí độc lập, tự cường của dân tộc.",
+   {
+    "imgs": [
+     {
+      "img": "/images/den-tho/02.jpg",
+      "cap": "Học sinh tham gia hoạt động trải nghiệm, tìm hiểu lịch sử tại sân đền."
+     },
+     {
+      "img": "/images/den-tho/03.jpg",
+      "cap": "Đoàn khách tham quan, tìm hiểu giá trị di tích."
+     }
+    ]
+   },
+   {
+    "imgs": [
+     {
+      "img": "/images/den-tho/06.jpg",
+      "cap": "Đoàn công tác chụp ảnh lưu niệm trước cổng tam quan."
+     },
+     {
+      "img": "/images/den-tho/07.jpg",
+      "cap": "Cổng đền với hàng chữ “Đền thờ vua Hàm Nghi”."
+     }
+    ]
+   },
+   {
+    "img": "/images/den-tho/05.jpg",
+    "cap": "Thầy cô, các em nhỏ và bà con trong ngày hội tại đền."
+   },
+   {
+    "h": "Nét đẹp áo dài bên di tích"
+   },
+   "Không gian trang nghiêm của đền cũng là nơi chị em phụ nữ địa phương tổ chức các hoạt động tôn vinh áo dài truyền thống, góp phần quảng bá hình ảnh di tích và vùng đất Cùa tới du khách.",
+   {
+    "img": "/images/den-tho/04.jpg",
+    "cap": "Chị em phụ nữ trong tà áo dài truyền thống trước chính điện."
+   },
+   {
+    "imgs": [
+     {
+      "img": "/images/den-tho/08.jpg",
+      "cap": "Tà áo dài bên hiên đền, cạnh thành bậc rồng đá."
+     },
+     {
+      "img": "/images/den-tho/09.jpg",
+      "cap": "Sắc màu áo dài dọc hành lang chính điện."
+     }
+    ]
+   },
+   "Gìn giữ, tôn tạo và phát huy giá trị đền thờ gắn với phát triển du lịch cộng đồng là nhiệm vụ được Đảng bộ, chính quyền và Nhân dân địa phương quan tâm, góp phần đưa Tân Sở trở thành điểm đến văn hóa – lịch sử tiêu biểu của tỉnh Quảng Trị."
+  ],
+  "links": [
+   [
+    "Báo Nhân Dân – Phát triển du lịch ở vùng đất cách mạng",
+    "https://nhandan.vn/phat-trien-du-lich-o-vung-dat-cach-mang-post948989.html"
+   ],
+   [
+    "Báo Sài Gòn Giải Phóng – Rước long vị vua Hàm Nghi về di tích thành Tân Sở",
+    "https://www.sggp.org.vn/ruoc-long-vi-vua-ham-nghi-ve-di-tich-thanh-tan-so-post561403.html"
+   ],
+   [
+    "Báo Tuổi Trẻ – Tiếp nhận kỷ vật vua Hàm Nghi từng sử dụng",
+    "https://tuoitre.vn/tiep-nhan-doi-dua-hai-ma-bo-tiem-ong-dieu-tung-duoc-vua-ham-nghi-su-dung-20241107135348353.htm"
+   ],
+   [
+    "Báo Nhân Dân – Kỷ niệm 140 năm ngày vua Hàm Nghi ban Chiếu Cần Vương",
+    "https://nhandan.vn/ocop/ky-niem-140-nam-ngay-vua-ham-nghi-ban-chieu-can-vuong-post893453.html"
+   ]
+  ]
+ },
+ {
+  "id": "bia-chieu-can-vuong",
+  "group": "culture",
+  "tag": "Di tích",
+  "title": "Bia đá khắc Chiếu Cần Vương tại Thành Tân Sở",
+  "album": "Bia đá khắc Chiếu Cần Vương",
+  "cover": "/images/bia-can-vuong/03.jpg",
+  "text": "Tấm bia granite nặng hơn 11 tấn, khắc toàn văn Chiếu Cần Vương bằng chữ Hán và chữ Việt, do con em quê hương Cam Lộ tự nguyện đóng góp.",
+  "body": [
+   {
+    "img": "/images/bia-can-vuong/01.jpg",
+    "cap": "Bia đá Chiếu Cần Vương đặt trong khuôn viên đền thờ vua Hàm Nghi."
+   },
+   "Tháng 12/2025, một tấm bia đá granite khắc toàn văn Chiếu Cần Vương được đặt trang trọng trong khuôn viên Đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương, thuộc Di tích quốc gia Thành Tân Sở.",
+   "Bia rộng 4,2 m, cao 2,6 m, dày 0,7 m, nặng hơn 11 tấn. Nội dung chiếu được khắc song ngữ: chữ Hán (nguyên bản) và chữ Việt, nổi bật với dòng chữ màu vàng. Tổng kinh phí khoảng 300 triệu đồng, do nhiều người con quê hương Cam Lộ đang sinh sống, làm việc tại tỉnh Quảng Trị tự nguyện đóng góp.",
+   {
+    "imgs": [
+     {
+      "img": "/images/bia-can-vuong/02.jpg",
+      "cap": "Mặt bia khắc song ngữ Hán – Việt."
+     },
+     {
+      "img": "/images/bia-can-vuong/03.jpg",
+      "cap": "Bia đá đặt trên bệ đá, trong khuôn viên đền."
+     }
+    ]
+   },
+   {
+    "h": "Lưu giữ văn kiện lịch sử, giáo dục lòng yêu nước"
+   },
+   "Theo Ban quản lý di tích, việc khắc song ngữ vừa bảo tồn nguyên vẹn giá trị gốc của văn kiện, vừa giúp người dân, nhất là thế hệ trẻ, dễ dàng tiếp cận. Tấm bia không chỉ là công trình trưng bày mà còn là tư liệu giáo dục truyền thống yêu nước.",
+   {
+    "img": "/images/bia-can-vuong/04.jpg",
+    "cap": "Toàn văn Chiếu Cần Vương được khắc nhũ vàng trên mặt đá."
+   },
+   "Chiếu Cần Vương là lời hiệu triệu thiêng liêng trong giờ phút Tổ quốc lâm nguy, là di sản quý báu về tinh thần bất khuất chống giặc ngoại xâm của dân tộc. Tấm bia hôm nay là minh chứng cho truyền thống “uống nước nhớ nguồn” và sự đồng lòng của con em quê hương hướng về cội nguồn lịch sử."
+  ],
+  "links": [
+   [
+    "Báo Tiền Phong – Khắc Chiếu Cần Vương lên bia đá 11 tấn",
+    "https://tienphong.vn/khac-chieu-can-vuong-len-bia-da-11-tan-post1806844.html"
+   ],
+   [
+    "Báo Tuổi Trẻ – Khắc chiếu Cần Vương lên bia đá 11 tấn",
+    "https://tuoitre.vn/khac-chieu-can-vuong-len-bia-da-11-tan-2025122310424556.htm"
+   ],
+   [
+    "Báo Nhân Dân – Kỷ niệm 140 năm ngày vua Hàm Nghi ban Chiếu Cần Vương",
+    "https://nhandan.vn/ocop/ky-niem-140-nam-ngay-vua-ham-nghi-ban-chieu-can-vuong-post893453.html"
+   ]
+  ]
+ },
+ {
+  "id": "trung-tam-van-hoa-tan-so",
+  "group": "culture",
+  "tag": "Thiết chế văn hóa",
+  "title": "Trung tâm Văn hóa và Học tập cộng đồng thôn Tân Sở",
+  "album": "Trung tâm Văn hóa và Học tập cộng đồng",
+  "text": "Ngôi nhà chung của bà con thôn Tân Sở: nơi sinh hoạt chính trị, hội họp, học tập và vui chơi văn hóa, thể thao của cộng đồng.",
+  "body": [
+   {
+    "img": "/images/nha-van-hoa/01.jpg",
+    "cap": "Trung tâm Văn hóa và Học tập cộng đồng thôn Tân Sở."
+   },
+   "Sau sắp xếp đơn vị hành chính, xã Cam Lộ có 17 thôn. Thôn Tân Sở được đặt tên để gợi nhớ thành Tân Sở, nơi vua Hàm Nghi ban Chiếu Cần Vương hiệu triệu sĩ phu và Nhân dân đứng lên chống thực dân Pháp. Cái tên ấy nhắc mỗi người dân sống xứng đáng với truyền thống của quê hương.",
+   {
+    "h": "Một thiết chế, nhiều chức năng"
+   },
+   "Trung tâm Văn hóa và Học tập cộng đồng thôn Tân Sở kết hợp hai chức năng nhà văn hóa và trung tâm học tập cộng đồng, phù hợp chủ trương của ngành văn hóa tỉnh nhằm để thiết chế cơ sở hoạt động hiệu quả hơn. Đây là nơi Chi bộ, Ban điều hành thôn và các chi hội đoàn thể tổ chức sinh hoạt, triển khai chủ trương của Đảng, chính sách, pháp luật của Nhà nước đến từng hộ dân.",
+   "Trung tâm cũng là nơi bà con học tập, chuyển giao tiến bộ kỹ thuật trong sản xuất; tổ chức các hoạt động văn nghệ, thể dục thể thao, đọc sách và vui chơi cho thiếu nhi; góp phần thực hiện phong trào “Toàn dân đoàn kết xây dựng đời sống văn hóa” và xây dựng nông thôn mới kiểu mẫu.",
+   {
+    "h": "Nơi thực hành dân chủ ở cơ sở"
+   },
+   "Ngày 29/11/2026, tại đây đã diễn ra Hội nghị bầu cử Trưởng thôn Tân Sở trong không khí dân chủ, đoàn kết. Khẩu hiệu treo trước hội trường nêu rõ yêu cầu lựa chọn người có phẩm chất, năng lực, uy tín và trách nhiệm để đảm nhiệm chức danh Trưởng thôn – thể hiện tinh thần “dân biết, dân bàn, dân làm, dân kiểm tra, dân giám sát, dân thụ hưởng”."
+  ],
+  "links": [
+   [
+    "Báo Quảng Trị – Tên làng ở lại",
+    "https://baomoi.com/ten-lang-o-lai-c55675143.epi"
+   ],
+   [
+    "Tin: Đồng chí Nguyễn Ngọc Thanh trúng cử Trưởng thôn Tân Sở",
+    "#bai-truong-thon-2026"
+   ]
+  ]
+ },
+ {
+  "id": "duong-hoa-tan-so",
+  "group": "culture",
+  "tag": "Nông thôn mới",
+  "title": "Đường hoa – nét đẹp làng quê Tân Sở",
+  "album": "Đường hoa làng quê",
+  "text": "Những con đường rực sắc hoa huỳnh anh và hàng cây lá màu là thành quả của tinh thần chung sức xây dựng nông thôn mới kiểu mẫu trên quê hương Cam Lộ.",
+  "body": [
+   {
+    "img": "/images/duong-hoa/01.jpg",
+    "cap": "Đường làng hai bên rực rỡ hàng cây lá màu dưới nền trời xanh."
+   },
+   "Cam Lộ là huyện đầu tiên của tỉnh Quảng Trị đạt chuẩn nông thôn mới. Trong quá trình xây dựng nông thôn mới nâng cao, kiểu mẫu, địa phương xác định mỗi làng quê phải có hình mẫu và bản sắc riêng, trong đó đường hoa là một nét đặc trưng.",
+   "Đại hội Đảng bộ xã Cam Lộ lần thứ I, nhiệm kỳ 2025–2030, đề ra mục tiêu xây dựng xã đạt chuẩn nông thôn mới kiểu mẫu. Hưởng ứng chủ trương đó, bà con thôn Tân Sở và các thôn trong xã cùng trồng hoa, cây cảnh, cây bóng mát hai bên đường, chung tay giữ đường làng ngõ xóm “sáng – xanh – sạch – đẹp”.",
+   {
+    "imgs": [
+     {
+      "img": "/images/duong-hoa/02.jpg",
+      "cap": "Hoa huỳnh anh vàng nở dọc lề đường bê tông."
+     },
+     {
+      "img": "/images/duong-hoa/03.jpg",
+      "cap": "Đường làng thẳng tắp giữa hai hàng hoa."
+     }
+    ]
+   },
+   {
+    "h": "Mỗi hộ một đoạn đường, mỗi người một khóm hoa"
+   },
+   "Đường hoa không chỉ làm đẹp cảnh quan mà còn thể hiện ý thức tự quản, tinh thần đoàn kết của cộng đồng. Bà con chăm sóc hàng hoa trước ngõ nhà mình; các chi hội, đoàn thể cùng ra quân phát quang, vệ sinh, cắt tỉa, giữ cho đường làng luôn xanh, sạch, đẹp.",
+   {
+    "img": "/images/duong-hoa/06.jpg",
+    "cap": "Người dân chăm sóc hàng hoa trước ngõ."
+   },
+   {
+    "imgs": [
+     {
+      "img": "/images/duong-hoa/04.jpg",
+      "cap": "Sắc vàng hoa huỳnh anh xen lá cây cảnh."
+     },
+     {
+      "img": "/images/duong-hoa/05.jpg",
+      "cap": "Cận cảnh hoa huỳnh anh."
+     }
+    ]
+   },
+   "Từ những con đường hoa, diện mạo làng quê Tân Sở ngày càng khang trang, văn minh, góp phần tạo cảnh quan cho du khách về thăm di tích Thành Tân Sở và đền thờ vua Hàm Nghi."
+  ],
+  "links": [
+   [
+    "Báo Văn Hóa – Cam Lộ, huyện đạt chuẩn nông thôn mới đầu tiên ở Quảng Trị",
+    "https://baovanhoa.vn/doi-song/cam-lo-huyen-dat-chuan-nong-thon-moi-dau-tien-o-quang-tri-66717.html"
+   ],
+   [
+    "Báo Nhân Dân – Chuyên trang địa phương Cam Lộ",
+    "https://nhandan.vn/dia-phuong/cam-lo/2874.html"
+   ]
+  ]
+ },
+ {
+  "id": "ho-tieu-cua",
+  "group": "product",
+  "tag": "OCOP",
+  "title": "Hồ tiêu Cùa – hạt chắc, cay nồng trên đất đỏ bazan",
+  "album": "Hồ tiêu xứ Cùa",
+  "text": "Vùng Cùa nằm trong vùng chỉ dẫn địa lý hồ tiêu Quảng Trị; tiêu Cùa hạt chắc, nhiều tinh dầu, vị cay nồng, được ưa chuộng trong và ngoài tỉnh.",
+  "body": [
+   {
+    "img": "/images/ho-tieu/01.jpg",
+    "cap": "Vườn tiêu leo trụ sống xanh tốt trên đất đỏ xứ Cùa."
+   },
+   "Xứ Cùa là tên gọi thân thương của vùng đất hai xã Cam Chính và Cam Nghĩa cũ, nay thuộc xã Cam Lộ. Sau ngày quê hương giải phóng, vùng đất đỏ bazan nơi đây được quy hoạch thành vùng trọng điểm trồng hồ tiêu của huyện Cam Lộ.",
+   "Nhờ thổ nhưỡng và khí hậu phù hợp, tiêu Cùa có hạt chắc, hàm lượng tinh dầu cao, vị cay nồng, thơm riêng. Cam Chính, Cam Nghĩa (cũ) nằm trong khu vực địa lý được bảo hộ chỉ dẫn địa lý hạt tiêu Quảng Trị. Người trồng tiêu ở đây theo truyền thống cho tiêu leo trên trụ sống, vừa bền cây vừa tạo bóng mát cho vườn.",
+   {
+    "img": "/images/ho-tieu/02.jpg",
+    "cap": "Bắc thang thu hoạch tiêu trên trụ sống."
+   },
+   {
+    "h": "Liên kết sản xuất, nâng tầm thương hiệu"
+   },
+   "Hợp tác xã nông nghiệp dịch vụ hồ tiêu Cùa đóng vai trò cầu nối giữa nông dân, chính quyền và thị trường: hỗ trợ kỹ thuật canh tác, kiểm tra, giám sát quy trình sản xuất và kết nối tiêu thụ. Năm 2019, sản phẩm hồ tiêu của hợp tác xã được UBND tỉnh Quảng Trị chứng nhận sản phẩm OCOP.",
+   {
+    "imgs": [
+     {
+      "img": "/images/ho-tieu/03.webp",
+      "cap": "Tiêu Cùa đóng hộp – đặc sản Quảng Trị."
+     },
+     {
+      "img": "/images/ho-tieu/04.jpg",
+      "cap": "Hạt tiêu và nông sản Quảng Trị được đóng gói, giới thiệu tới người tiêu dùng."
+     }
+    ]
+   },
+   "Phát triển hồ tiêu theo hướng an toàn, gắn sản xuất với chế biến và xây dựng thương hiệu là hướng đi bền vững, giúp bà con vùng Cùa nâng cao thu nhập, góp phần xây dựng nông thôn mới."
+  ],
+  "links": [
+   [
+    "Vietnam.vn – Đặc sản xứ Cùa",
+    "https://www.vietnam.vn/dac-san-xu-cua"
+   ],
+   [
+    "VnBusiness – OCOP thúc đẩy nông thôn mới ở Cam Nghĩa",
+    "https://vnbusiness.vn/ocop-thuc-day-nong-thon-moi-o-cam-nghia.html"
+   ],
+   [
+    "VietNamNet – Quang Tri develops pepper in a sustainable way",
+    "https://vietnamnet.vn/en/quang-tri-develops-pepper-in-a-sustainable-way-2271749.html"
+   ]
+  ]
+ },
+ {
+  "id": "che-co-thu-cua",
+  "group": "product",
+  "tag": "Đặc sản",
+  "title": "Chè cổ thụ xứ Cùa – báu vật xanh của vùng đất đỏ",
+  "album": "Chè cổ thụ xứ Cùa",
+  "text": "Những vườn chè cao 5–7 m, nhiều gốc trên trăm năm tuổi, được truyền qua nhiều thế hệ; muốn hái lá phải bắc thang.",
+  "body": [
+   {
+    "img": "/images/che-cua/01.jpg",
+    "cap": "Vườn chè cổ thụ xứ Cùa, thân cây cao vút, vỏ bạc màu thời gian."
+   },
+   "Vùng Cùa còn nhiều vườn chè có tuổi 70–100 năm, không ít cây được trồng từ hơn 150 năm trước. Riêng xã Cam Chính (cũ) có hơn 100 hộ còn giữ chè cổ thụ, nhiều hộ sở hữu hàng trăm gốc trên trăm tuổi. Có vườn ở thôn Mai Lộc 3 (cũ) còn hơn 1.000 gốc chè trên 200 năm tuổi, đã qua 4 thế hệ chăm giữ.",
+   {
+    "img": "/images/che-cua/02.jpg",
+    "cap": "Gốc chè cổ thụ phủ rêu, rễ bám sâu vào đất đỏ."
+   },
+   "Khác với những đồi chè thấp quen thuộc, chè cổ thụ xứ Cùa vươn cao 5–7 m. Muốn hái được lá, bà con phải bắc thang để cắt. Lá chè già có màu xanh đậm, giòn, vò trong tay nghe lạo xạo, cho nước thơm ngon, đậm đà.",
+   {
+    "imgs": [
+     {
+      "img": "/images/che-cua/03.jpg",
+      "cap": "Bắc thang hái lá chè cổ thụ."
+     },
+     {
+      "img": "/images/che-cua/04.jpg",
+      "cap": "Cây chè trăm tuổi ngay trước sân nhà."
+     }
+    ]
+   },
+   {
+    "h": "Chè Cùa và nước giếng cổ"
+   },
+   "Người dân nơi đây có câu: chè vùng Cùa om với nước giếng cổ thì ngon không gì bằng. Bát chè xanh đã trở thành nét văn hóa ẩm thực, là thức uống mời khách quen thuộc của mỗi gia đình xứ Cùa.",
+   {
+    "img": "/images/che-cua/05.jpg",
+    "cap": "Hoa chè trắng muốt giữa tán lá xanh."
+   },
+   "Bảo tồn vườn chè cổ thụ gắn với phát triển du lịch cộng đồng đang được địa phương quan tâm, để báu vật xanh của cha ông tiếp tục được gìn giữ và mang lại giá trị kinh tế cho bà con."
+  ],
+  "links": [
+   [
+    "Báo Đại Đoàn Kết – Người giữ vườn chè trên 200 tuổi",
+    "https://daidoanket.vn/nguoi-giu-vuon-che-tren-200-tuoi-10063020.html"
+   ],
+   [
+    "Báo Quân đội nhân dân – Quang Tri efforts to preserve ancient tea gardens",
+    "https://en.qdnd.vn/culture-sports/culture/quang-tri-efforts-to-promote-and-preserve-ancient-tea-gardens-538162"
+   ],
+   [
+    "Báo Nhân Dân – Phát triển du lịch ở vùng đất cách mạng",
+    "https://nhandan.vn/phat-trien-du-lich-o-vung-dat-cach-mang-post948989.html"
+   ]
+  ]
+ },
+ {
+  "id": "ga-cua",
+  "group": "product",
+  "tag": "Đặc sản",
+  "title": "Gà Cùa – “ngày ăn mối, tối ngủ cây”",
+  "album": "Gà Cùa",
+  "text": "Giống gà địa phương nuôi thả trên đồi, tự kiếm mồi ban ngày, tối bay lên cây ngủ; thịt săn chắc, thơm ngọt, là đặc sản nổi tiếng của vùng Cùa.",
+  "body": [
+   "Gà Cùa là giống gà địa phương được bà con xứ Cùa nuôi thả trên vùng gò đồi, dưới những vườn cao su, hồ tiêu, vườn mít. Ban ngày gà tự tìm thức ăn tự nhiên, chủ yếu là côn trùng, mối; chiều tối tự về rồi bay lên cành cây trong vườn để ngủ. Đặc điểm “ngày ăn mối, tối ngủ cây” làm nên thịt gà săn chắc, thơm ngon khó lẫn.",
+   {
+    "img": "/images/ga-cua/01.jpg",
+    "cap": "Gà Cùa luộc bày cùng rau thơm, muối ớt chanh – món ngon đãi khách của người xứ Cùa."
+   },
+   "Cách thưởng thức được ưa chuộng nhất là luộc nguyên con, chấm muối ớt trộn lá chanh, để giữ trọn vị ngọt tự nhiên. Gà nướng muối ớt cũng là món được nhiều thực khách yêu thích.",
+   {
+    "h": "Từ chăn nuôi nông hộ đến sản phẩm hàng hóa"
+   },
+   "Được tỉnh và địa phương hỗ trợ tập huấn, chuyển giao quy trình chăn nuôi an toàn sinh học, nhiều hộ đã mở rộng quy mô, quây lưới thả vườn, phát triển theo chuỗi giá trị. Theo số liệu được báo chí nêu, tổng đàn gà vùng Cùa khoảng 90.000 con, sản lượng gần 100 tấn. Gà Cùa đang được định hướng xây dựng thương hiệu, tham gia chương trình OCOP.",
+   {
+    "img": "/images/ga-cua/02.jpg",
+    "cap": "Gà Cùa và trứng gà được đóng hộp quà, sẵn sàng đến tay người tiêu dùng."
+   },
+   "Gà Cùa cùng hồ tiêu, chè cổ thụ và các sản vật xứ Cùa là nguồn lực để bà con phát triển kinh tế, gắn với du lịch cộng đồng về với vùng đất lịch sử Tân Sở."
+  ],
+  "links": [
+   [
+    "Vietnam.vn – Đặc sản xứ Cùa",
+    "https://www.vietnam.vn/dac-san-xu-cua"
+   ],
+   [
+    "VnBusiness – Hiệu quả nuôi gà an toàn sinh học",
+    "https://vnbusiness.vn/hieu-qua-nuoi-ga-an-toan-sinh-hoc-tren-vung-dat-thep.html"
+   ],
+   [
+    "Báo Dân Việt – Vùng đất nuôi gà đặc sản gà leo cây",
+    "https://danviet.vn/quang-tri-vung-dat-nuoi-ga-dac-san-ga-leo-cay-chan-nho-mo-dai-ai-an-mot-lan-nho-mai-20200628004032177-d49613.html"
+   ]
+  ]
+ },
+ {
+  "id": "nuoc-uong-tan-so",
+  "group": "water",
+  "tag": "Sản phẩm",
+  "title": "Nước uống Tân Sở – từ mạch nguồn xứ Cùa đến sản phẩm mang tên quê hương",
+  "album": "Nước uống Tân Sở",
+  "cover": "/images/nuoc-tan-so/03.jpg",
+  "text": "Cơ sở sản xuất nước uống Đức Dũng trên quê hương Tân Sở đưa ra thị trường sản phẩm nước uống đóng bình, đóng chai mang thương hiệu TÂN SỞ.",
+  "body": [
+   {
+    "h": "Vùng đất của những mạch nước trong lành"
+   },
+   "Xứ Cùa nổi tiếng với hệ thống khoảng 15 giếng cổ kiểu Chăm, xây bằng đá ong, lót gỗ trai, có tuổi khoảng 5 thế kỷ. Nước giếng quanh năm không cạn, trong vắt, mát về hè, ấm về đông. Năm 1885, quân lính đã lấy nước từ các giếng trong vùng để phục vụ vua Hàm Nghi khi nhà vua ở thành Tân Sở.",
+   {
+    "imgs": [
+     {
+      "img": "/images/nuoc-tan-so/01.jpg",
+      "cap": "Mạch nước trong vắt dưới lòng giếng cổ."
+     },
+     {
+      "img": "/images/nuoc-tan-so/02.jpg",
+      "cap": "Bà con chụp ảnh lưu niệm bên giếng cổ đã được phục dựng."
+     }
+    ]
+   },
+   {
+    "h": "Sản phẩm mang tên quê hương"
+   },
+   "Tiếp nối niềm tự hào về nguồn nước quê hương, Cơ sở sản xuất nước uống Đức Dũng đặt tên sản phẩm là TÂN SỞ, với khẩu hiệu “Ngon ngọt đến giọt cuối cùng”. Cơ sở sản xuất nước uống đóng bình và đóng chai, phục vụ nhu cầu nước uống hằng ngày của bà con.",
+   {
+    "img": "/images/nuoc-tan-so/03.jpg",
+    "cap": "Cơ sở sản xuất nước uống Đức Dũng – thương hiệu TÂN SỞ."
+   },
+   {
+    "img": "/images/nuoc-tan-so/04.jpg",
+    "cap": "Chiết rót, đóng bình trên dây chuyền tại cơ sở."
+   },
+   "Theo quy định, nước uống đóng chai, đóng bình phải được sản xuất tại cơ sở đủ điều kiện an toàn thực phẩm và công bố đạt Quy chuẩn kỹ thuật quốc gia QCVN 6-1:2010/BYT. Việc giữ vững chất lượng, minh bạch nguồn gốc là cách để sản phẩm mang tên Tân Sở xứng đáng với vùng đất lịch sử.",
+   {
+    "imgs": [
+     {
+      "img": "/images/nuoc-tan-so/05.jpg",
+      "cap": "Trao đổi, kiểm tra sản phẩm nước uống đóng chai tại cơ sở."
+     },
+     {
+      "img": "/images/nuoc-tan-so/06.jpg",
+      "cap": "Làm việc với chủ cơ sở về hoạt động sản xuất."
+     }
+    ]
+   },
+   {
+    "h": "Bát chè Cùa với nước Tân Sở"
+   },
+   "Người xứ Cùa vẫn nói chè vùng Cùa om với nước giếng cổ thì ngon không gì bằng. Nay, ly chè xanh pha bằng nước uống Tân Sở tiếp nối nét văn hóa ấy trong đời sống hằng ngày.",
+   {
+    "img": "/images/nuoc-tan-so/07.jpg",
+    "cap": "Ly chè xanh trong cốc in thương hiệu nước uống đóng bình Tân Sở – Cùa."
+   }
+  ],
+  "facts": [
+   [
+    "Cơ sở sản xuất",
+    "Cơ sở sản xuất nước uống Đức Dũng"
+   ],
+   [
+    "Thương hiệu",
+    "TÂN SỞ – Cùa"
+   ],
+   [
+    "Khẩu hiệu",
+    "Ngon ngọt đến giọt cuối cùng"
+   ],
+   [
+    "Địa chỉ",
+    "An Trung, Cam Chính, Cam Lộ (theo biển hiệu; nay thuộc xã Cam Lộ, tỉnh Quảng Trị)"
+   ],
+   [
+    "Sản phẩm",
+    "Nước uống đóng bình, đóng chai"
+   ],
+   [
+    "Điện thoại",
+    "0917.672.686 – 0977.691.751"
+   ],
+   [
+    "Giấy chứng nhận ATTP, công bố hợp quy",
+    ""
+   ]
+  ],
+  "links": [
+   [
+    "Báo Nhân Dân – Phát triển du lịch ở vùng đất cách mạng",
+    "https://nhandan.vn/phat-trien-du-lich-o-vung-dat-cach-mang-post948989.html"
+   ],
+   [
+    "Báo Quảng Trị – Restoring the dragon vein of the village",
+    "https://en.baoquangtri.vn/restoring-the-dragon-vein-of-the-village-194348.htm"
+   ]
+  ]
+ }
+];
+
+  ARTICLES.forEach(a => { a.url = '#bai-' + a.id; const f = a.body.find(b => b.img || b.imgs); a.img = a.cover || (f ? (f.img || f.imgs[0].img) : ''); });
+  WATER.splice(1, 1, ...ARTICLES.filter(a => a.group === 'water'));
+  const pics = a => a.body.flatMap(b => b.img ? [b] : b.imgs || []);
+  const ALBUMS = [
+    ...ARTICLES.filter(a => a.group === 'culture'),
+    { album: 'Giếng cổ xứ Cùa', url: '#bai-gieng-co-cua', cover: '/images/nuoc-tan-so/02.jpg', _pics: pics(WATER[0]) },
+    ...ARTICLES.filter(a => a.group !== 'culture'),
+    { album: 'Hội nghị bầu Trưởng thôn 2026', url: '#bai-truong-thon-2026', _pics: [{ img: '/images/hoi-nghi-bau-truong-thon.jpg', cap: 'Hội nghị bầu cử Trưởng thôn Tân Sở, ngày 29/11/2026.' }] },
+  ].map(a => ({ name: a.album, url: a.url, cover: a.cover, pics: a._pics || pics(a) }));
+
+  /* ====== HÀM DỰNG ====== */
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ext = u => /^https:\/\//.test(u);
+  const linkAttr = u => ext(u) ? `href="${esc(u)}" target="_blank" rel="noopener"` : `href="${esc(u)}"`;
+  const thumb = (p, h) => p.img ? `<img src="${esc(p.img)}" alt="${esc(p.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">`
+    : `<div class="w-full h-full ph-img flex items-center justify-center group-hover:scale-105 transition duration-300"><svg class="${h}"><use href="#i-temple"/></svg></div>`;
+  const card = p => `<a ${linkAttr(p.url)} class="group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md hover:-translate-y-0.5 transition flex flex-col">
+      <div class="h-36 overflow-hidden bg-gray-100 shrink-0">${thumb(p, 'w-14 h-14 opacity-60')}</div>
+      <div class="p-4 flex flex-col flex-1">
+        <div class="flex items-center gap-2 mb-2 flex-wrap"><span class="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs font-bold rounded-lg border border-blue-100">${esc(p.tag)}</span><span class="text-xs text-gray-400 ml-auto">${esc(p.date)}</span></div>
+        <h4 class="font-bold text-gray-900 text-sm leading-snug mb-1 group-hover:text-blue-600 transition line-clamp-2">${esc(p.title)}</h4>
+        <p class="text-xs text-gray-500 line-clamp-2 flex-1">${esc(p.text)}</p>
+        <div class="mt-3 pt-2.5 border-t border-gray-100"><span class="text-blue-600 text-xs font-semibold group-hover:underline flex items-center gap-1">Đọc thêm <svg class="w-3.5 h-3.5"><use href="#i-right"/></svg></span></div>
+      </div></a>`;
+
+  $('#slides').innerHTML = SLIDES.map(s => `<div class="shrink-0 w-full h-full flex items-center relative ${s.img ? '' : 'slide-ph-' + s.ph}" ${s.img ? `style="background: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.60)), url('${esc(s.img)}') ${s.pos||'center'}/${s.fit||'cover'} no-repeat${s.fit==='contain'?', #1e1b4b':''};"` : ''}>
+      ${s.inset ? `<img src="${esc(s.inset)}" alt="Sơ đồ thành Tân Sở" class="hidden sm:block absolute right-[7%] top-1/2 -translate-y-1/2 w-[32%] max-w-[360px] bg-white rounded-2xl p-3 shadow-2xl z-10"><span class="absolute bottom-2 right-4 text-[10px] text-white/80 z-10">${esc(s.credit)}</span>` : ''}${s.img ? (s.credit ? `<span class="absolute bottom-2 right-4 text-[10px] text-white/80 z-10">${esc(s.credit)}</span>` : '') : s.inset ? '' : '<svg class="absolute right-[6%] bottom-[8%] w-[34%] max-w-[420px] opacity-25" viewBox="0 0 48 48" aria-hidden="true"><use href="#i-temple"/></svg><span class="absolute top-3 right-4 text-[10px] text-white/70 z-10">Ảnh minh họa</span>'}
+      <div class="px-14 sm:px-20 md:px-24 py-6 sm:py-12 md:py-16 w-full max-w-4xl text-white space-y-1.5 sm:space-y-4 relative z-10 mt-auto sm:mt-0">
+        <span class="inline-block px-2.5 py-0.5 bg-white/20 border border-white/30 rounded-full text-[9px] font-bold uppercase tracking-wider">${esc(s.tag)}</span>
+        <h2 class="text-xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight drop-shadow-lg">${esc(s.title)}</h2>
+        <p class="text-[11px] sm:text-base md:text-lg opacity-90 max-w-2xl leading-relaxed line-clamp-2 sm:line-clamp-3 drop-shadow">${esc(s.text)}</p>
+      </div>
+      <a href="${esc(s.href)}" class="absolute inset-0 z-20" title="Xem chi tiết"></a></div>`).join('');
+  $('#dots').innerHTML = SLIDES.map((_, i) => `<button type="button" data-i="${i}" aria-label="Ảnh ${i + 1}" class="h-2 rounded-full transition-all duration-300 bg-white/40 w-2"></button>`).join('');
+  let cur = 0, timer = null;
+  const go = i => {
+    cur = (i + SLIDES.length) % SLIDES.length;
+    $('#slides').style.transform = `translateX(-${cur * 100}%)`;
+    document.querySelectorAll('#dots button').forEach((b, j) => { b.className = 'h-2 rounded-full transition-all duration-300 ' + (j === cur ? 'bg-white w-6' : 'bg-white/40 w-2'); });
+  };
+  const auto = () => { clearInterval(timer); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => go(cur + 1), 6000); };
+  $('#s-prev').addEventListener('click', () => { go(cur - 1); auto(); });
+  $('#s-next').addEventListener('click', () => { go(cur + 1); auto(); });
+  $('#dots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { go(+b.dataset.i); auto(); } });
+  go(0); auto();
+
+  let expanded = false;
+  const renderLatest = () => { $('#latest').innerHTML = POSTS.slice(0, expanded ? POSTS.length : 4).map(card).join(''); $('#more-btn span').textContent = expanded ? 'Thu gọn' : 'Xem tất cả'; };
+  $('#more-btn').addEventListener('click', () => { expanded = !expanded; renderLatest(); });
+  renderLatest();
+  $('#featured').innerHTML = POSTS.slice(1, 5).map(p => `<div class="relative block transition hover:bg-gray-50"><a ${linkAttr(p.url)} class="block p-5 group"><h4 class="text-sm font-bold text-blue-700 group-hover:text-blue-800 pr-4 line-clamp-2"><span class="mr-2">&rsaquo;</span>${esc(p.title)}</h4><p class="text-xs text-gray-500 mt-2 line-clamp-1">${esc(p.date)}</p></a></div>`).join('');
+  $('#bycat').innerHTML = POSTS.slice(0, 3).map(p => `<div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex flex-col relative group">
+      <div class="h-48 relative overflow-hidden">${thumb(p, 'w-20 h-20 opacity-60')}</div>
+      <div class="p-6 flex-grow flex flex-col">
+        <div class="flex justify-between items-start mb-4 relative z-20"><span class="inline-block px-3 py-1 bg-blue-50 text-blue-600 border border-blue-100 uppercase text-[10px] font-bold tracking-wider rounded-full">${esc(p.tag)}</span></div>
+        <h3 class="text-lg font-bold text-gray-900 mb-3 group-hover:text-blue-600 transition"><a ${linkAttr(p.url)} class="before:absolute before:inset-0 before:z-10">${esc(p.title)}</a></h3>
+        <p class="text-sm border-l-2 border-blue-500 pl-3 text-gray-600 mb-4 line-clamp-3">${esc(p.text)}</p>
+        <div class="mt-auto relative z-20"><div class="flex items-center justify-between"><div class="text-xs text-gray-400 font-medium">${esc(p.date)}</div><a ${linkAttr(p.url)} class="font-bold text-xs text-blue-600 hover:text-blue-800 transition">Xem tiếp &rarr;</a></div></div>
+      </div></div>`).join('');
+  $('#allnews').innerHTML = POSTS.map(card).join('');
+  $('#timeline').innerHTML = TIMELINE.map(([y, t]) => `<li class="grid grid-cols-[72px_1fr] gap-4 py-3.5 border-t border-gray-100 first:border-t-0"><span class="text-xl font-extrabold text-blue-600">${esc(y)}</span><span class="text-sm text-gray-700 leading-relaxed">${esc(t)}</span></li>`).join('');
+  $('#org').innerHTML = ORG.map(r => `<div class="p-5 flex items-center justify-between gap-3"><span class="text-sm font-bold text-blue-700"><span class="mr-2">&rsaquo;</span>${esc(r)}</span><span class="text-xs text-gray-400 whitespace-nowrap">Đang cập nhật</span></div>`).join('');
+  $('#stats').innerHTML = STATS.map(([v, l]) => `<div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6"><div class="text-2xl sm:text-3xl font-extrabold ${v === '—' ? 'text-gray-300' : 'text-blue-600'}">${esc(v)}</div><div class="text-sm text-gray-600 mt-1">${esc(l)}</div>${v === '—' ? '<div class="text-xs text-gray-400 mt-2">Đang cập nhật</div>' : ''}</div>`).join('');
+  const infoCard = c => `<div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex flex-col group">
+      <div class="h-48 relative overflow-hidden">${thumb(c, 'w-20 h-20 opacity-60')}</div>
+      <div class="p-6 flex-grow flex flex-col"><div class="mb-4"><span class="inline-block px-3 py-1 bg-blue-50 text-blue-600 border border-blue-100 uppercase text-[10px] font-bold tracking-wider rounded-full">${esc(c.tag)}</span></div>
+      <h3 class="text-lg font-bold text-gray-900 mb-3">${esc(c.title)}</h3><p class="text-sm border-l-2 border-blue-500 pl-3 text-gray-600">${esc(c.text)}</p></div></div>`;
+  const T = u => u.replace(/\/(\d\d\.(jpg|webp))$/, '/t/$1');
+  const linkCard = c => `<a href="${esc(c.url)}" class="block hover:-translate-y-0.5 transition">${infoCard({ ...c, img: c.img ? T(c.img) : '' }).replace('</p></div></div>', '</p><span class="mt-auto pt-4 text-blue-600 text-sm font-semibold inline-flex items-center gap-1">Xem bài viết <svg class="w-4 h-4"><use href="#i-right"/></svg></span></div></div>').replace('class="bg-white rounded-3xl', 'class="h-full bg-white rounded-3xl')}</a>`;
+  $('#culture').innerHTML = ARTICLES.filter(a => a.group === 'culture').map(linkCard).join('');
+  $('#culture').insertAdjacentHTML('afterend', `<div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-5 flex flex-wrap items-center gap-4 justify-between"><div><h4 class="font-bold text-gray-900">Tham quan đền thờ vua Hàm Nghi</h4><p class="text-xs text-gray-500 mt-0.5">Giờ mở cửa, hướng dẫn tham quan: đang cập nhật</p></div><a href="${MAPS}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm"><svg class="w-4 h-4"><use href="#i-map"/></svg>Chỉ đường</a></div>`);
+  $('#products').innerHTML = ARTICLES.filter(a => a.group === 'product').map(linkCard).join('') + PRODUCTS.filter(p => p.title.startsWith('Cao')).map(c => infoCard({ ...c, img: '' })).join('');
+  $('#water').innerHTML = WATER.map(linkCard).join('');
+  $('#albums').innerHTML = ALBUMS.map((a, i) => `<button type="button" data-album="${i}" data-i="0" class="text-left group bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition"><div class="aspect-[4/3] overflow-hidden relative"><img src="${esc(T(a.cover || a.pics[0].img))}" alt="${esc(a.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300"><span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-black/60 text-white text-[11px] font-bold">${a.pics.length} ảnh</span></div><div class="p-4"><h4 class="font-bold text-gray-900 text-sm leading-snug">${esc(a.name)}</h4><span class="text-xs text-blue-600 font-semibold mt-1 inline-block">Xem album</span></div></button>`).join('');
+  const ALLPICS = ALBUMS.flatMap((a, ai) => a.pics.map((p, pi) => ({ ...p, ai, pi }))).filter((p, k, arr) => arr.findIndex(q => q.img === p.img) === k);
+  $('#allpics').innerHTML = ALLPICS.map(p => `<button type="button" data-album="${p.ai}" data-i="${p.pi}" class="aspect-square overflow-hidden rounded-xl bg-gray-100 group"><img src="${esc(T(p.img))}" alt="${esc(p.cap)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300"></button>`).join('');
+  const row = (k, v) => `<div class="p-5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-6"><span class="text-sm font-bold text-gray-900 sm:w-56 shrink-0">${esc(k)}</span><span class="text-sm ${v ? 'text-gray-700' : 'text-gray-400'}">${esc(v || 'Đang cập nhật')}</span></div>`;
+  $('#contact').innerHTML = row('Nhà văn hóa thôn', '') + row('Trưởng thôn', 'Nguyễn Ngọc Thanh') + row('Điện thoại / Zalo', VILLAGE.sdt) + row('Nhóm Zalo thôn', '') + `<div class="p-5"><a href="${MAPS}" target="_blank" rel="noopener" class="text-sm font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"><svg class="w-4 h-4"><use href="#i-pin"/></svg>Xem đền thờ vua Hàm Nghi trên bản đồ</a></div>`;
+  document.querySelectorAll('[data-fill]').forEach(el => { const v = VILLAGE[el.dataset.fill]; if (v) el.textContent = v; });
+
+  /* ====== FORM GÓP Ý / ĐẶT LỊCH ====== */
+  const formView = (id, title, desc, isCal) => `
+    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8">
+      <p class="text-xs text-gray-400 mb-2"><a href="#trang-chu" class="hover:text-blue-600">Trang chủ</a> › Dịch vụ số › ${esc(title)}</p>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">${esc(title)}</h1><p class="text-gray-600 mt-2">${esc(desc)}</p>
+    </div>
+    <form class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8 grid gap-4 max-w-3xl" data-form="${id}" novalidate>
+      ${isCal ? `<div class="grid sm:grid-cols-2 gap-4"><label class="grid gap-1.5 text-sm font-bold text-gray-700">Ngày muốn hẹn<input type="date" name="date" class="rounded-xl border border-gray-200 px-4 py-3 text-[16px] font-normal focus:outline-none focus:ring-2 focus:ring-purple-500/40"></label>
+        <label class="grid gap-1.5 text-sm font-bold text-gray-700">Buổi<select name="buoi" class="rounded-xl border border-gray-200 px-4 py-3 text-[16px] font-normal bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/40"><option>Sáng</option><option>Chiều</option><option>Tối</option></select></label></div>`
+      : `<label class="grid gap-1.5 text-sm font-bold text-gray-700">Loại ý kiến<select name="loai" class="rounded-xl border border-gray-200 px-4 py-3 text-[16px] font-normal bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/40"><option>Góp ý cho thôn</option><option>Phản ánh đường sá, điện, vệ sinh môi trường</option><option>Phản ánh an ninh trật tự</option><option>Góp ý về trang thông tin</option><option>Việc khác</option></select></label>`}
+      <div class="grid sm:grid-cols-2 gap-4"><label class="grid gap-1.5 text-sm font-bold text-gray-700">Họ và tên <span class="font-normal text-gray-400 text-xs">(không bắt buộc)</span><input name="ten" autocomplete="name" class="rounded-xl border border-gray-200 px-4 py-3 text-[16px] font-normal focus:outline-none focus:ring-2 focus:ring-purple-500/40"></label>
+      <label class="grid gap-1.5 text-sm font-bold text-gray-700">Số điện thoại <span class="font-normal text-gray-400 text-xs">(không bắt buộc)</span><input name="sdt" inputmode="tel" autocomplete="tel" class="rounded-xl border border-gray-200 px-4 py-3 text-[16px] font-normal focus:outline-none focus:ring-2 focus:ring-purple-500/40"></label></div>
+      <label class="grid gap-1.5 text-sm font-bold text-gray-700">Nội dung<textarea name="nd" rows="5" class="rounded-xl border border-gray-200 px-4 py-3 text-[16px] font-normal focus:outline-none focus:ring-2 focus:ring-purple-500/40" placeholder="${isCal ? 'Ví dụ: Xin gặp Trưởng thôn để xác nhận giấy tờ.' : 'Ví dụ: Đèn đường đoạn gần nhà văn hóa thôn bị hỏng.'}"></textarea></label>
+      <p class="text-sm min-h-[1.25rem]" data-msg role="status"></p>
+      <div><button class="w-full sm:w-auto bg-gray-900 hover:bg-black text-white font-bold py-3.5 px-8 rounded-xl transition text-sm shadow-md">Soạn nội dung để gửi</button></div>
+      <div class="hidden grid gap-3" data-out><pre class="whitespace-pre-wrap bg-gray-50 border border-gray-100 rounded-2xl p-4 text-sm font-sans text-gray-800" data-text></pre>
+        <div class="flex flex-wrap gap-2"><button type="button" data-copy class="px-5 py-2.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-700 text-sm font-bold">Sao chép nội dung</button></div>
+        <p class="text-xs text-gray-500">Bà con dán nội dung vào Zalo hoặc tin nhắn gửi Trưởng thôn. Việc cần chính quyền xã xử lý có thể phản ánh qua ứng dụng QUANGTRI-S của tỉnh.</p></div>
+    </form>`;
+  $('[data-view="dat-lich"]').innerHTML = formView('lich', 'Đặt lịch trực tuyến', 'Hẹn lịch làm việc với Ban điều hành thôn.', true);
+  $('[data-view="gop-y"]').innerHTML = formView('gopy', 'Gửi ý kiến - Góp ý', 'Góp ý, phản ánh gửi Ban điều hành thôn Tân Sở.', false);
+  document.querySelectorAll('form[data-form]').forEach(f => {
+    const msg = f.querySelector('[data-msg]'), out = f.querySelector('[data-out]'), txt = f.querySelector('[data-text]');
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(f).entries());
+      if (!String(d.nd || '').trim()) { msg.className = 'text-sm text-red-600'; msg.textContent = 'Bà con vui lòng ghi nội dung.'; return; }
+      msg.textContent = '';
+      const L = ['Gửi Ban điều hành thôn Tân Sở', 'Loại: ' + (f.dataset.form === 'lich' ? 'Đặt lịch làm việc' : d.loai)];
+      if (d.ten) L.push('Người gửi: ' + d.ten); if (d.sdt) L.push('Điện thoại: ' + d.sdt);
+      if (d.date) { const [y, m, dd] = d.date.split('-'); L.push('Ngày hẹn: ' + Number(dd) + '/' + Number(m) + '/' + y + (d.buoi ? ', buổi ' + d.buoi.toLowerCase() : '')); }
+      L.push('Nội dung: ' + d.nd.trim());
+      txt.textContent = L.join('\n'); out.classList.remove('hidden');
+    });
+    f.querySelector('[data-copy]').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(txt.textContent); msg.className = 'text-sm text-green-600'; msg.textContent = 'Đã sao chép. Bà con dán vào Zalo hoặc tin nhắn để gửi.'; }
+      catch (e) { const r = document.createRange(); r.selectNodeContents(txt); const s = getSelection(); s.removeAllRanges(); s.addRange(r); msg.className = 'text-sm text-gray-500'; msg.textContent = 'Nội dung đã được bôi đen, bà con nhấn giữ để sao chép.'; }
+    });
+  });
+
+  /* ====== XEM ẢNH (LIGHTBOX) ====== */
+  const LB = { list: [], i: 0 };
+  const lbShow = () => { const p = LB.list[LB.i]; $('#lb-img').src = p.img; $('#lb-img').alt = p.cap; $('#lb-cap').textContent = p.cap; $('#lb-count').textContent = `${LB.i + 1} / ${LB.list.length}`;
+    document.querySelectorAll('#lb-strip button').forEach((b, k) => b.classList.toggle('ring-2', k === LB.i)); $('#lb-strip').children[LB.i]?.scrollIntoView({ block: 'nearest', inline: 'center' }); };
+  const lbOpen = (list, i, title, url) => { LB.list = list; LB.i = i; $('#lb-title').textContent = title; const l = $('#lb-link'); if (url && url !== location.hash) { l.href = url; l.classList.remove('hidden'); l.classList.add('sm:inline-flex'); } else { l.classList.add('hidden'); l.classList.remove('sm:inline-flex'); }
+    $('#lb-strip').innerHTML = list.map((p, k) => `<button type="button" data-k="${k}" class="shrink-0 w-16 h-12 rounded-lg overflow-hidden ring-white opacity-80 hover:opacity-100"><img src="${esc(T(p.img))}" alt="" class="w-full h-full object-cover"></button>`).join('');
+    $('#lb').classList.remove('hidden'); $('#lb').classList.add('flex'); document.body.style.overflow = 'hidden'; lbShow(); };
+  const lbClose = () => { $('#lb').classList.add('hidden'); $('#lb').classList.remove('flex'); document.body.style.overflow = ''; };
+  const lbStep = d => { LB.i = (LB.i + d + LB.list.length) % LB.list.length; lbShow(); };
+  $('#lb-x').onclick = lbClose; $('#lb-prev').onclick = () => lbStep(-1); $('#lb-next').onclick = () => lbStep(1);
+  $('#lb-link').onclick = lbClose;
+  $('#lb-strip').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { LB.i = +b.dataset.k; lbShow(); } };
+  $('#lb').addEventListener('click', e => { if (e.target.id === 'lb' || e.target.closest('.relative') && e.target.tagName === 'DIV') lbClose(); });
+  document.addEventListener('keydown', e => { if ($('#lb').classList.contains('hidden')) return; if (e.key === 'Escape') lbClose(); if (e.key === 'ArrowLeft') lbStep(-1); if (e.key === 'ArrowRight') lbStep(1); });
+  let tx = 0; $('#lb').addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  $('#lb').addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) lbStep(d < 0 ? 1 : -1); }, { passive: true });
+  document.addEventListener('click', e => {
+    const al = e.target.closest('[data-album]'); if (al) { const a = ALBUMS[+al.dataset.album]; lbOpen(a.pics, +(al.dataset.i || 0), a.name, a.url); return; }
+    const pc = e.target.closest('[data-pic]'); if (pc) { const art = [...WATER, ...ARTICLES].find(x => x.url === location.hash); const list = art ? pics(art) : [{ img: pc.dataset.pic, cap: '' }];
+      lbOpen(list, Math.max(0, list.findIndex(x => x.img === pc.dataset.pic)), art ? art.title : '', ''); }
+  });
+
+  /* ====== ĐIỀU HƯỚNG ====== */
+  const VIEWS = ['trang-chu', 'gioi-thieu', 'tin-moi', 'tin-an-ninh', 'thu-vien-so', 'du-lieu-thon', 'van-hoa-du-lich', 'lien-he', 'dat-lich', 'gop-y'];
+  $('#mob-links').innerHTML = [...document.querySelectorAll('#navlinks a.nav-item')].map(a => `<a href="${a.getAttribute('href')}" class="flex items-center gap-2 px-3 py-3 rounded-2xl hover:bg-gray-50">${a.innerHTML}</a>`).join('') +
+    '<a href="#dat-lich" class="flex items-center gap-2 px-3 py-3 rounded-2xl hover:bg-gray-50"><svg class="w-5 h-5 text-purple-500"><use href="#i-cal"/></svg><span>Đặt lịch</span></a><a href="#gop-y" class="flex items-center gap-2 px-3 py-3 rounded-2xl hover:bg-gray-50"><svg class="w-5 h-5 text-purple-500"><use href="#i-msg"/></svg><span>Góp ý</span></a>';
+  const fig = (b, cls) => `<figure class="${cls}"><button type="button" data-pic="${esc(b.img)}" class="block w-full overflow-hidden rounded-2xl bg-gray-100"><img src="${esc(b.img)}" alt="${esc(b.cap)}" loading="lazy" class="w-full h-full object-cover hover:scale-[1.02] transition duration-300"></button><figcaption class="mt-2 text-xs text-gray-500 italic text-center">${esc(b.cap)}</figcaption></figure>`;
+  const block = b => typeof b === 'string' ? `<p class="text-[15px] text-gray-700 leading-relaxed sm:text-justify">${esc(b)}</p>`
+    : b.h ? `<h2 class="text-lg sm:text-xl font-bold text-blue-800 pt-2">${esc(b.h)}</h2>`
+    : b.img ? fig(b, 'py-1 [&_img]:max-h-[620px]')
+    : b.imgs ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 py-1">${b.imgs.map(x => fig(x, '[&_button]:aspect-[4/3]')).join('')}</div>` : '';
+  const show = () => {
+    const h = location.hash.replace('#', '');
+    const post = h.startsWith('bai-') ? [...POSTS, ...WATER, ...ARTICLES].find(p => p.url === '#' + h && p.body) : null;
+    if (post) $('#article').innerHTML = `${post.img && !post.id ? `<figure><img src="${esc(post.img)}" alt="${esc(post.title)}" class="w-full max-h-[560px] object-cover">${post.caption ? `<figcaption class="px-6 sm:px-10 pt-3 text-xs text-gray-500 italic">${esc(post.caption)}</figcaption>` : ''}</figure>` : ''}
+      <div class="p-6 sm:p-10 space-y-4 max-w-4xl mx-auto"><div class="flex items-center gap-2 flex-wrap"><span class="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs font-bold rounded-lg border border-blue-100">${esc(post.tag)}</span><span class="text-xs text-gray-400">${esc(post.date || '')}</span></div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 leading-tight">${esc(post.title)}</h1>
+      <p class="text-base font-semibold text-gray-700 leading-relaxed">${esc(post.text)}</p>
+      ${post.body.map(block).join('')}
+      ${post.facts ? `<div class="rounded-2xl border border-gray-100 divide-y divide-gray-100">${post.facts.map(([k, v]) => `<div class="px-4 py-3 flex flex-col sm:flex-row gap-1 sm:gap-6"><span class="text-sm font-bold text-gray-900 sm:w-48 shrink-0">${esc(k)}</span><span class="text-sm ${v ? 'text-gray-700' : 'text-gray-400'}">${esc(v || 'Đang cập nhật')}</span></div>`).join('')}</div>` : ''}
+      ${post.links ? `<p class="text-sm font-bold text-gray-900 pt-2">Tài liệu tham khảo</p><ul class="text-sm space-y-1 list-disc pl-5">${post.links.map(([t, u]) => `<li><a ${linkAttr(u)} class="text-blue-600 hover:underline">${esc(t)}${ext(u) ? ' ↗' : ''}</a></li>`).join('')}</ul>` : ''}
+      <p class="text-sm text-gray-500 text-right font-semibold">Ban điều hành thôn Tân Sở</p>
+      <a href="${post.date ? '#tin-moi' : '#van-hoa-du-lich'}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl text-xs font-bold border border-gray-200">&larr; ${post.date ? 'Xem các tin khác' : 'Về Văn hóa – Du lịch'}</a></div>`;
+    const v = post ? 'bai-viet' : (VIEWS.includes(h) ? h : 'trang-chu');
+    document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.dataset.view === v));
+    document.querySelectorAll('#navlinks a.nav-item').forEach(a => { const on = a.dataset.v === v; a.classList.toggle('active-pill-item', on); a.classList.toggle('text-gray-600', !on); });
+    $('#dv-btn').classList.toggle('active-pill-item', v === 'dat-lich' || v === 'gop-y');
+    $('#mob-menu').classList.add('hidden'); $('#dv-menu').classList.add('hidden');
+    if (h && (VIEWS.includes(h) || post)) window.scrollTo({ top: 0 });
+  };
+  addEventListener('hashchange', show); show();
+  const dv = $('#dv'), dvMenu = $('#dv-menu');
+  const setDv = open => { dvMenu.classList.toggle('hidden', !open); $('#dv-btn').setAttribute('aria-expanded', open); $('#dv-chev').style.transform = open ? 'rotate(180deg)' : ''; };
+  $('#dv-btn').addEventListener('click', () => setDv(dvMenu.classList.contains('hidden')));
+  dv.addEventListener('mouseenter', () => setDv(true)); dv.addEventListener('mouseleave', () => setDv(false));
+  $('#mob-btn').addEventListener('click', () => $('#mob-menu').classList.toggle('hidden'));
+
+  const auth = $('#auth');
+  const openAuth = () => { auth.classList.remove('hidden'); auth.classList.add('flex'); };
+  const closeAuth = () => { auth.classList.add('hidden'); auth.classList.remove('flex'); };
+  document.querySelectorAll('[data-auth]').forEach(b => b.addEventListener('click', openAuth));
+  auth.addEventListener('click', e => { if (e.target === auth || e.target.closest('[data-close]')) closeAuth(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') { closeAuth(); setDv(false); } });
+
+  /* ====== TRỢ LÝ TỰ ĐỘNG (bản thử nghiệm, trả lời theo nội dung trang) ====== */
+  const FAQ = [
+    [/hàm nghi|đền|den tho|đền thờ/i, 'Đền thờ vua Hàm Nghi và các tướng sĩ Cần Vương thuộc Di tích quốc gia Thành Tân Sở, khánh thành tháng 7/2020. Bà con xem mục Văn hóa – Du lịch, hoặc bấm "Chỉ đường" để mở Google Maps.'],
+    [/chiếu|cần vương|13\/7/i, 'Ngày 13/7/1885, từ thành Tân Sở, vua Hàm Nghi ban chiếu Cần Vương, kêu gọi văn thân, sĩ phu và toàn dân phò vua cứu nước. Tháng 12/2025, toàn văn chiếu được khắc lên bia đá hơn 11 tấn đặt tại đền.'],
+    [/thành|tân sở|lịch sử/i, 'Thành Tân Sở là kinh đô dự phòng của triều Nguyễn, khởi công năm 1883, được xếp hạng Di tích lịch sử quốc gia năm 1995. Khu di tích rộng 25,4 ha.'],
+    [/sản vật|tiêu|gà|chè|cao|ocop|đặc sản/i, 'Sản vật xứ Cùa gồm hồ tiêu Cùa (OCOP từ 2019), gà Cùa, chè cổ thụ và cao dược liệu làng nghề Định Sơn. Danh sách sản phẩm của các hộ trong thôn đang được cập nhật.'],
+    [/góp ý|phản ánh|ý kiến/i, 'Bà con vào Dịch vụ số › Gửi ý kiến - Góp ý, ghi nội dung rồi sao chép gửi Trưởng thôn qua Zalo.'],
+    [/lịch|hẹn|gặp/i, 'Bà con vào Dịch vụ số › Đặt lịch trực tuyến để soạn lịch hẹn với Ban điều hành thôn.'],
+    [/dịch vụ công|thủ tục|hồ sơ|giấy tờ/i, 'Thủ tục hành chính nộp tại Cổng Dịch vụ công quốc gia: dichvucong.gov.vn (trong menu Dịch vụ số).'],
+    [/trưởng thôn|liên hệ|điện thoại|số|zalo/i, 'Thông tin liên hệ Ban điều hành thôn đang được cập nhật trong mục Liên hệ.'],
+  ];
+  const HELLO = 'Xin chào bà con! Tôi là trợ lý tự động của thôn Tân Sở (bản thử nghiệm). Bà con có thể hỏi về đền thờ vua Hàm Nghi, chiếu Cần Vương, sản vật, góp ý, đặt lịch.';
+  const msgs = $('#msgs');
+  const bubble = (role, text) => { const w = document.createElement('div'); w.className = role === 'user' ? 'flex flex-col items-end' : 'flex flex-col items-start'; const b = document.createElement('div'); b.className = (role === 'user' ? 'bg-red-600 text-white' : 'bg-white text-gray-800 border border-gray-100') + ' inline-block w-fit max-w-[85%] px-3.5 py-2 text-[13px] font-medium rounded-[20px] break-words whitespace-pre-wrap leading-snug shadow-sm'; b.textContent = text; w.appendChild(b); msgs.appendChild(w); msgs.scrollTop = msgs.scrollHeight; };
+  const ask = q => { bubble('user', q); const hit = FAQ.find(([re]) => re.test(q)); setTimeout(() => bubble('bot', hit ? hit[1] : 'Câu này tôi chưa có thông tin. Bà con có thể gửi câu hỏi qua mục Gửi ý kiến - Góp ý để Ban điều hành thôn trả lời.'), 350); };
+  $('#chips').innerHTML = ['Đền thờ vua Hàm Nghi', 'Chiếu Cần Vương', 'Sản vật', 'Gửi góp ý'].map(c => `<button type="button" class="px-3 py-1.5 rounded-full bg-red-50 text-red-700 text-xs font-bold border border-red-100 hover:bg-red-100">${esc(c)}</button>`).join('');
+  $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
+  const chat = $('#chat');
+  const setChat = open => { chat.classList.toggle('hidden', !open); chat.classList.toggle('flex', open); if (open && !msgs.childElementCount) bubble('bot', HELLO); };
+  $('#chat-open').addEventListener('click', () => setChat(chat.classList.contains('hidden')));
+  $('#chat-x').addEventListener('click', () => setChat(false));
+  $('#chat-f').addEventListener('submit', e => { e.preventDefault(); const v = $('#chat-in').value.trim(); if (v) { ask(v); $('#chat-in').value = ''; } });
+}
+</script>
+<script>
+/* ===== APP (PWA) + THÔNG BÁO ===== */
+window.TANSO_PUSH = { onesignalAppId: '' }; // điền App ID OneSignal để bật thông báo
+(() => {
+  const $ = q => document.querySelector(q);
+  const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let deferred = null;
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  const modal = $('#app-modal'), bar = $('#app-bar');
+  const refresh = () => {
+    $('#app-installed').classList.toggle('hidden', !standalone);
+    $('#app-install').classList.toggle('hidden', standalone || !deferred);
+    $('#app-ios').classList.toggle('hidden', standalone || !isIOS);
+    $('#app-other').classList.toggle('hidden', standalone || isIOS || !!deferred);
+    const msg = $('#app-push-msg'), btn = $('#app-push');
+    if (!window.TANSO_PUSH.onesignalAppId) { btn.disabled = true; btn.classList.add('opacity-60'); msg.textContent = 'Chức năng thông báo đang được thôn chuẩn bị, sẽ mở trong vài ngày tới.'; }
+    else if (isIOS && !standalone) { btn.disabled = true; btn.classList.add('opacity-60'); msg.textContent = 'Trên iPhone, bà con cần cài app (Bước 1) và mở từ màn hình chính rồi mới bật được thông báo (iOS 16.4 trở lên).'; }
+    else if ('Notification' in window && Notification.permission === 'granted') { btn.textContent = 'Đã bật thông báo ✓'; btn.disabled = true; msg.textContent = 'Bà con sẽ nhận thông báo khi thôn có tin mới.'; }
+    else { btn.disabled = false; btn.classList.remove('opacity-60'); msg.textContent = 'Bấm nút rồi chọn "Cho phép" khi điện thoại hỏi.'; }
+  };
+  const open = () => { refresh(); modal.classList.remove('hidden'); modal.classList.add('flex'); };
+  const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+  document.addEventListener('click', e => { if (e.target.closest('[data-app-open]')) { e.preventDefault(); open(); } if (e.target.closest('[data-app-close]') || e.target === modal) close(); });
+  $('#app-bar-x').addEventListener('click', () => { bar.classList.add('hidden'); store.set('tanso-appbar', 'off'); });
+  if (!standalone && store.get('tanso-appbar') !== 'off') setTimeout(() => bar.classList.remove('hidden'), 2500);
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; refresh(); });
+  window.addEventListener('appinstalled', () => { deferred = null; bar.classList.add('hidden'); refresh(); });
+  $('#app-install').addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; refresh(); });
+  const id = window.TANSO_PUSH.onesignalAppId;
+  if (id) {
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    const sc = document.createElement('script'); sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer = true; document.head.appendChild(sc);
+    OneSignalDeferred.push(async OneSignal => { await OneSignal.init({ appId: id, serviceWorkerPath: 'sw.js', serviceWorkerParam: { scope: '/' }, allowLocalhostAsSecureOrigin: true }); });
+  }
+  $('#app-push').addEventListener('click', () => {
+    if (!id) return;
+    (window.OneSignalDeferred = window.OneSignalDeferred || []).push(async OneSignal => {
+      try { await OneSignal.Notifications.requestPermission(); await OneSignal.User.PushSubscription.optIn(); } catch (e) {}
+      refresh();
+    });
+  });
+})();
+</script>
+</body>
+</html>
