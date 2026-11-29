@@ -465,7 +465,7 @@
 <script>
 {
   /* ====== NỘI DUNG – sửa tại đây khi có thông tin, ảnh của thôn ====== */
-  const VILLAGE = { truongthon: 'Trưởng thôn Nguyễn Ngọc Thanh', sdt: '0906 556 124' };
+  const VILLAGE = { truongthon: 'Trưởng thôn Nguyễn Ngọc Thanh', sdt: '0905 455 233' };
   const MAPS = 'https://www.google.com/maps/search/?api=1&query=%C4%90%E1%BB%81n%20th%E1%BB%9D%20vua%20H%C3%A0m%20Nghi%20Cam%20L%E1%BB%99%20Qu%E1%BA%A3ng%20Tr%E1%BB%8B';
   const SLIDES = [
     { tag: 'Tin mới', title: 'TÂN TRƯỞNG THÔN TÂN SỞ', text: 'Ngày 29/11/2026, đồng chí Nguyễn Ngọc Thanh trúng cử Trưởng thôn Tân Sở tại Hội nghị bầu cử Trưởng thôn.', img: '/images/hoi-nghi-bau-truong-thon.jpg', pos: 'center 62%', ph: 1, href: '#bai-truong-thon-2026' },
@@ -503,7 +503,7 @@
   const ORG = [
     ['Chi bộ', 'Bí thư Chi bộ', 'Mai Thị Hằng', '0947 539 045'],
     ['Chi bộ', 'Phó Bí thư Chi bộ', 'Nguyễn Ngọc Thanh', '0906 556 123'],
-    ['Ban điều hành thôn', 'Trưởng thôn', 'Nguyễn Ngọc Thanh', '0906 556 124'],
+    ['Ban điều hành thôn', 'Trưởng thôn', 'Nguyễn Ngọc Thanh', '0906 556 123'],
     ['Ban điều hành thôn', 'Phó Trưởng thôn', '', ''],
     ['Ban công tác Mặt trận', 'Trưởng ban', 'Lê Trọng Nghĩa', '0346 143 273'],
     ['Chi hội Phụ nữ', 'Chi hội trưởng', 'Võ Thị Xuân', '0849 063 234'],
@@ -513,7 +513,7 @@
     ['Chi đoàn Thanh niên', 'Bí thư Chi đoàn', 'Trần Văn Lợi', '0827 563 577'],
     ['Tổ bảo vệ an ninh, trật tự ở cơ sở', 'Tổ trưởng', 'Nguyễn Văn Hạnh', '0943 603 045'],
     ['Tổ hòa giải', 'Tổ trưởng', 'Lê Trọng Nghĩa', '0346 143 273'],
-    ['Tổ công nghệ số cộng đồng', 'Tổ trưởng', 'Nguyễn Ngọc Thanh', '0906 556 124'],
+    ['Tổ công nghệ số cộng đồng', 'Tổ trưởng', 'Nguyễn Ngọc Thanh', '0906 556 123'],
   ];
   const STAT_GROUPS = [
     ['Dân cư – tổ chức', [['507', 'hộ', 'Số hộ'], ['1.566', 'người', 'Số nhân khẩu'], ['3', 'xóm/tổ', 'Số xóm, tổ dân cư'], ['64', 'người', 'Số đảng viên']]],
@@ -1171,7 +1171,7 @@
   const ALLPICS = ALBUMS.flatMap((a, ai) => a.pics.map((p, pi) => ({ ...p, ai, pi }))).filter((p, k, arr) => arr.findIndex(q => q.img === p.img) === k);
   $('#allpics').innerHTML = ALLPICS.map(p => `<button type="button" data-album="${p.ai}" data-i="${p.pi}" class="aspect-square overflow-hidden rounded-xl bg-gray-100 group"><img src="${esc(T(p.img))}" alt="${esc(p.cap)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300"></button>`).join('');
   const row = (k, v) => `<div class="p-5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-6"><span class="text-sm font-bold text-gray-900 sm:w-56 shrink-0">${esc(k)}</span><span class="text-sm ${v ? 'text-gray-700' : 'text-gray-400'}">${esc(v || 'Đang cập nhật')}</span></div>`;
-  $('#contact').innerHTML = row('Nhà văn hóa thôn', '') + row('Trưởng thôn', 'Nguyễn Ngọc Thanh') + row('Điện thoại / Zalo', VILLAGE.sdt + ' (Trưởng thôn)') + row('Nhóm Zalo thôn', '') + `<div class="p-5"><a href="${MAPS}" target="_blank" rel="noopener" class="text-sm font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"><svg class="w-4 h-4"><use href="#i-pin"/></svg>Xem đền thờ vua Hàm Nghi trên bản đồ</a></div>`;
+  $('#contact').innerHTML = row('Nhà văn hóa thôn', '') + row('Trưởng thôn', 'Nguyễn Ngọc Thanh') + row('Điện thoại / Zalo', VILLAGE.sdt) + row('Nhóm Zalo thôn', '') + `<div class="p-5"><a href="${MAPS}" target="_blank" rel="noopener" class="text-sm font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"><svg class="w-4 h-4"><use href="#i-pin"/></svg>Xem đền thờ vua Hàm Nghi trên bản đồ</a></div>`;
   document.querySelectorAll('[data-fill]').forEach(el => { const v = VILLAGE[el.dataset.fill]; if (v) el.textContent = v; });
 
   /* ====== FORM GÓP Ý / ĐẶT LỊCH ====== */
