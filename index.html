@@ -192,6 +192,13 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
       <div class="lg:col-span-2 flex flex-col gap-4">
+        <section id="weather" aria-labelledby="wx-title" class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-white" style="background:linear-gradient(90deg,#166534,#15803d 55%,#65a30d)">
+            <div class="flex items-center gap-2.5"><span class="text-2xl leading-none" aria-hidden="true">🌾</span><div><h4 id="wx-title" class="font-black text-lg tracking-wide leading-none">THỜI TIẾT NÔNG VỤ</h4><p class="text-[11px] text-white/85 mt-1">Xã Cam Lộ, tỉnh Quảng Trị · <span data-wx="upd">đang tải số liệu…</span></p></div></div>
+            <div class="flex bg-white/15 rounded-xl p-0.5 text-xs font-bold" role="tablist"><button type="button" data-wxtab="h" class="px-3 py-1.5 rounded-lg bg-white text-green-800">Theo giờ</button><button type="button" data-wxtab="d" class="px-3 py-1.5 rounded-lg">7 ngày</button></div>
+          </div>
+          <div class="p-4 sm:p-5 space-y-4" data-wx="body"><div class="h-40 rounded-2xl bg-gray-100 animate-pulse"></div></div>
+        </section>
         <div class="flex items-center justify-between mb-2">
           <h4 class="text-xl font-extrabold text-gray-900">Bài viết mới</h4>
           <button type="button" id="more-btn" class="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1"><span>Xem tất cả</span><svg class="w-3.5 h-3.5"><use href="#i-down"/></svg></button>
@@ -1590,6 +1597,99 @@ window.TANSO_PUSH = { onesignalAppId: '' }; // điền App ID OneSignal để b�
       refresh();
     });
   });
+})();
+</script>
+<script>
+/* THỜI TIẾT NÔNG VỤ: số liệu dự báo Open-Meteo tại xã Cam Lộ, khuyến cáo nông vụ tính tự động */
+(() => {
+  const box = document.getElementById('weather'); if (!box) return;
+  const LAT = 16.7517, LON = 106.949, KEY = 'tanso-wx', TTL = 30 * 60 * 1000;
+  const URL_API = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&timezone=Asia%2FHo_Chi_Minh&forecast_days=7`
+    + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,dew_point_2m,visibility,uv_index'
+    + '&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day'
+    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max,sunrise,sunset,et0_fao_evapotranspiration';
+  const body = box.querySelector('[data-wx="body"]'), upd = box.querySelector('[data-wx="upd"]');
+  const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const W = c => c === 0 ? ['☀️', 'Trời quang'] : c === 1 ? ['🌤️', 'Ít mây'] : c === 2 ? ['⛅', 'Có mây'] : c === 3 ? ['☁️', 'Nhiều mây']
+    : c === 45 || c === 48 ? ['🌫️', 'Sương mù'] : c >= 51 && c <= 57 ? ['🌦️', 'Mưa phùn'] : c === 61 || c === 66 ? ['🌧️', 'Mưa nhỏ']
+    : c === 63 ? ['🌧️', 'Mưa vừa'] : c === 65 || c === 67 ? ['🌧️', 'Mưa to'] : c === 80 ? ['🌦️', 'Mưa rào nhẹ'] : c === 81 ? ['🌧️', 'Mưa rào']
+    : c === 82 ? ['⛈️', 'Mưa rào rất to'] : c === 95 ? ['⛈️', 'Có dông'] : c >= 96 ? ['⛈️', 'Dông, có thể mưa đá'] : c >= 71 && c <= 86 ? ['🌨️', 'Mưa lạnh'] : ['🌡️', '—'];
+  const icon = (c, day) => !day && c <= 1 ? '🌙' : !day && c === 2 ? '☁️' : W(c)[0];
+  const DIR = ['Bắc', 'Đông Bắc', 'Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc'];
+  const dir = d => DIR[Math.round(((d % 360) + 360) % 360 / 45) % 8];
+  const R = n => Math.round(n), hh = t => t.slice(11, 16), DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const dlabel = (t, i) => i === 0 ? 'Hôm nay' : i === 1 ? 'Ngày mai' : `${DOW[new Date(t + 'T12:00:00+07:00').getUTCDay()]} ${t.slice(8, 10)}/${t.slice(5, 7)}`;
+  const uvTxt = u => u < 3 ? 'Thấp' : u < 6 ? 'Trung bình' : u < 8 ? 'Cao' : u < 11 ? 'Rất cao' : 'Nguy hại';
+  let tab = 'h', data = null;
+
+  function advice(d) {
+    const H = d.hourly, D = d.daily, now = d.current.time.slice(0, 13);
+    let i0 = H.time.findIndex(t => t.slice(0, 13) === now); if (i0 < 0) i0 = 0;
+    const next = k => H.time.slice(i0, i0 + k).map((t, j) => ({ t, p: H.precipitation_probability[i0 + j] ?? 0, mm: H.precipitation[i0 + j] ?? 0, w: H.wind_speed_10m[i0 + j] ?? 0 }));
+    const n36 = next(36), out = [];
+    const ok = (x, j) => { const h = +x.t.slice(11, 13); if (!((h >= 6 && h <= 9) || (h >= 15 && h <= 17))) return false; return n36.slice(j, j + 4).every(y => y.p < 30 && y.mm < 0.1) && x.w < 15; };
+    const slots = []; n36.forEach((x, j) => { if (ok(x, j)) { const day = x.t.slice(0, 10) === D.time[0] ? 'hôm nay' : 'ngày mai'; const h = +x.t.slice(11, 13); const s = (h <= 9 ? 'sáng ' : 'chiều ') + day; if (!slots.includes(s)) slots.push(s); } });
+    out.push(slots.length ? ['🧴', 'Phun thuốc bảo vệ thực vật', `Thuận lợi vào ${slots.slice(0, 2).join(' và ')}: gió nhẹ, ít khả năng mưa trong 3–4 giờ sau khi phun.`, 'ok']
+      : ['🧴', 'Phun thuốc bảo vệ thực vật', 'Chưa thuận lợi trong 36 giờ tới do khả năng mưa hoặc gió mạnh; nên hoãn để tránh thuốc bị rửa trôi.', 'warn']);
+    const dayRain = n36.filter(x => x.t.slice(0, 10) === D.time[0] && +x.t.slice(11, 13) >= 7 && +x.t.slice(11, 13) <= 17);
+    const pDay = Math.max(0, ...dayRain.map(x => x.p)), pTom = D.precipitation_probability_max[1] ?? 0;
+    out.push(dayRain.length && pDay < 30 ? ['🌾', 'Phơi lúa, nông sản', 'Hôm nay ít khả năng mưa, thuận lợi phơi phóng; thu gom trước khi sương xuống.', 'ok']
+      : pTom < 30 ? ['🌾', 'Phơi lúa, nông sản', `Hôm nay ${dayRain.length ? 'có khả năng mưa ' + pDay + '%' : 'đã cuối ngày'}; ngày mai thuận lợi hơn (khả năng mưa ${pTom}%).`, 'warn']
+      : ['🌾', 'Phơi lúa, nông sản', `Khả năng mưa cao (hôm nay ${pDay}%, ngày mai ${pTom}%); chuẩn bị bạt che, hạn chế phơi ngoài trời.`, 'warn']);
+    const r3 = D.precipitation_sum.slice(0, 3).reduce((a, b) => a + (b || 0), 0), et3 = D.et0_fao_evapotranspiration.slice(0, 3).reduce((a, b) => a + (b || 0), 0);
+    out.push(r3 >= 20 ? ['💧', 'Tưới tiêu, thoát nước', `Lượng mưa dự báo 3 ngày khoảng ${R(r3)} mm: không cần tưới; khơi thông rãnh, chống úng cho rau màu.`, 'warn']
+      : r3 < 5 && et3 > 7 ? ['💧', 'Tưới tiêu, thoát nước', `3 ngày tới ít mưa (khoảng ${r3.toFixed(1)} mm), đất mất nước nhanh: tưới bổ sung cho rau màu, cây non vào sáng sớm hoặc chiều mát.`, 'warn']
+      : ['💧', 'Tưới tiêu, thoát nước', `Mưa 3 ngày tới khoảng ${r3.toFixed(1)} mm; độ ẩm đất cơ bản đáp ứng, tưới theo nhu cầu từng loại cây.`, 'ok']);
+    const tmin = Math.min(...D.temperature_2m_min.slice(0, 3)), tmax = Math.max(...D.temperature_2m_max.slice(0, 3));
+    if (tmin <= 13) out.push(['🥶', 'Rét đậm', `Nhiệt độ thấp nhất xuống ${R(tmin)}°C: che chắn kín chuồng trại, giữ ấm trâu bò, không thả gia súc ra đồng sáng sớm; chưa gieo cấy khi nhiệt độ dưới 15°C.`, 'bad']);
+    else if (tmin <= 16) out.push(['🧣', 'Trời lạnh', `Nhiệt độ thấp nhất khoảng ${R(tmin)}°C: che chắn chuồng trại, bổ sung thức ăn cho gia súc, gia cầm.`, 'warn']);
+    if (tmax >= 35) out.push(['🔥', 'Nắng nóng', `Nhiệt độ cao nhất ${R(tmax)}°C: tránh làm đồng từ 11h–15h, tưới vào sáng sớm, làm mát chuồng trại.`, 'bad']);
+    const big = D.precipitation_sum.findIndex(x => x >= 50);
+    if (big >= 0) out.push(['🌊', 'Mưa lớn', `${dlabel(D.time[big], big)} có thể mưa lớn (khoảng ${R(D.precipitation_sum[big])} mm): gia cố chuồng trại, khơi thông dòng chảy, không qua ngầm tràn, suối khi nước dâng.`, 'bad']);
+    const gust = Math.max(...D.wind_gusts_10m_max.slice(0, 3));
+    if (gust >= 40) out.push(['💨', 'Gió mạnh', `Gió giật có thể tới ${R(gust)} km/h: chằng chống nhà cửa, giàn cây, mái che; hạn chế phun thuốc.`, 'bad']);
+    const hum = d.current.relative_humidity_2m, tc = d.current.temperature_2m;
+    if (hum >= 90 && tc >= 18 && tc <= 30) out.push(['🍃', 'Sâu bệnh', 'Độ ẩm cao, trời ấm: điều kiện thuận lợi cho bệnh nấm (đạo ôn, khô vằn, sương mai); thăm đồng thường xuyên để phát hiện sớm.', 'warn']);
+    return out;
+  }
+
+  function render(d, stale) {
+    data = d; const c = d.current, D = d.daily, H = d.hourly, w = W(c.weather_code);
+    upd.textContent = (stale ? 'số liệu lưu lúc ' : 'cập nhật ') + hh(c.time) + ' ' + c.time.slice(8, 10) + '/' + c.time.slice(5, 7);
+    const cell = (k, v) => `<div class="rounded-xl bg-gray-50 px-3 py-2"><p class="text-[11px] text-gray-500">${k}</p><p class="text-sm font-extrabold text-gray-900 leading-tight mt-0.5">${v}</p></div>`;
+    let i0 = H.time.findIndex(t => t.slice(0, 13) === c.time.slice(0, 13)); if (i0 < 0) i0 = 0;
+    const hours = H.time.slice(i0, i0 + 12).map((t, j) => { const k = i0 + j; return `<div class="shrink-0 w-[68px] rounded-2xl border border-gray-100 py-2.5 text-center ${j === 0 ? 'bg-green-50 border-green-200' : ''}"><p class="text-[11px] font-bold text-gray-500">${j === 0 ? 'Bây giờ' : hh(t)}</p><p class="text-2xl leading-none my-1.5" aria-hidden="true">${icon(H.weather_code[k], H.is_day[k])}</p><p class="text-sm font-extrabold text-gray-900">${R(H.temperature_2m[k])}°</p><p class="text-[11px] font-bold ${H.precipitation_probability[k] >= 50 ? 'text-blue-700' : 'text-blue-500/80'}">💧${H.precipitation_probability[k] ?? 0}%</p></div>`; }).join('');
+    const days = D.time.map((t, i) => { const x = W(D.weather_code[i]); return `<div class="grid grid-cols-[78px_28px_1fr_auto] sm:grid-cols-[96px_32px_1fr_auto_auto] items-center gap-2 py-2"><p class="text-sm font-bold text-gray-800">${dlabel(t, i)}</p><span class="text-xl" aria-hidden="true">${x[0]}</span><p class="text-[13px] text-gray-600 truncate"><span class="hidden sm:inline">${x[1]} · </span><span class="text-blue-700 font-semibold">💧${D.precipitation_probability_max[i] ?? 0}%${D.precipitation_sum[i] >= 0.5 ? ' · ' + D.precipitation_sum[i].toFixed(1) + ' mm' : ''}</span></p><p class="hidden sm:block text-xs text-gray-500">💨 ${R(D.wind_speed_10m_max[i])} km/h</p><p class="text-sm font-extrabold text-gray-900 tabular-nums"><span class="text-gray-400 font-bold">${R(D.temperature_2m_min[i])}°</span> / ${R(D.temperature_2m_max[i])}°</p></div>`; }).join('');
+    const tone = { ok: 'bg-green-50 border-green-200', warn: 'bg-amber-50 border-amber-200', bad: 'bg-red-50 border-red-200' };
+    const adv = advice(d).map(([ic, h, t, k]) => `<li class="flex gap-3 rounded-2xl border px-3.5 py-2.5 ${tone[k]}"><span class="text-xl leading-none mt-0.5" aria-hidden="true">${ic}</span><div><p class="text-[13px] font-extrabold text-gray-900">${h}</p><p class="text-[13px] text-gray-700 leading-snug mt-0.5">${e(t)}</p></div></li>`).join('');
+    body.innerHTML = `
+      <div class="grid sm:grid-cols-[minmax(0,210px)_1fr] gap-4 items-center">
+        <div class="flex items-center gap-3"><span class="text-6xl leading-none" aria-hidden="true">${icon(c.weather_code, c.is_day)}</span><div><p class="text-5xl font-black text-gray-900 leading-none tabular-nums">${R(c.temperature_2m)}°<span class="text-2xl align-top">C</span></p><p class="text-sm font-bold text-gray-700 mt-1.5">${w[1]}</p><p class="text-xs text-gray-500">Cảm giác như ${R(c.apparent_temperature)}° · ${R(D.temperature_2m_min[0])}°/${R(D.temperature_2m_max[0])}°</p></div></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          ${cell('Độ ẩm', c.relative_humidity_2m + '%')}${cell('Khả năng mưa', (D.precipitation_probability_max[0] ?? 0) + '%')}${cell('Gió', R(c.wind_speed_10m) + ' km/h ' + dir(c.wind_direction_10m))}${cell('Chỉ số UV', (c.uv_index ?? 0).toFixed(1) + ' · ' + uvTxt(c.uv_index ?? 0))}
+          ${cell('Điểm sương', R(c.dew_point_2m) + '°C')}${cell('Áp suất', R(c.pressure_msl) + ' hPa')}${cell('Tầm nhìn', (c.visibility / 1000).toFixed(1) + ' km')}${cell('Mặt trời mọc – lặn', hh(D.sunrise[0]) + ' – ' + hh(D.sunset[0]))}
+        </div>
+      </div>
+      <div data-wxpane="h" class="${tab === 'h' ? '' : 'hidden'}"><div class="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" style="scrollbar-width:thin">${hours}</div></div>
+      <div data-wxpane="d" class="${tab === 'd' ? '' : 'hidden'} divide-y divide-gray-100">${days}</div>
+      <div><h5 class="text-sm font-black text-green-800 uppercase tracking-wide mb-2">Khuyến cáo nông vụ</h5><ul class="grid sm:grid-cols-2 gap-2">${adv}</ul></div>
+      <p class="text-[11px] text-gray-400 leading-relaxed">Số liệu dự báo theo mô hình khí tượng (Open-Meteo) tại xã Cam Lộ, tự cập nhật 30 phút một lần; khuyến cáo mang tính tham khảo. Bà con theo dõi thêm bản tin của Đài Khí tượng Thủy văn tỉnh và chỉ đạo sản xuất của xã. <a href="https://thoitiet.online/quang-tri/xa-cam-lo/" target="_blank" rel="noopener" class="text-green-700 font-semibold hover:underline">Xem chi tiết thời tiết xã Cam Lộ ↗</a></p>`;
+  }
+
+  box.addEventListener('click', ev => { const b = ev.target.closest('[data-wxtab]'); if (!b) return; tab = b.dataset.wxtab;
+    box.querySelectorAll('[data-wxtab]').forEach(x => { const on = x === b; x.classList.toggle('bg-white', on); x.classList.toggle('text-green-800', on); });
+    box.querySelectorAll('[data-wxpane]').forEach(p => p.classList.toggle('hidden', p.dataset.wxpane !== tab)); });
+
+  async function load(force) {
+    let cached = null; try { cached = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
+    if (cached && !data) render(cached.d, Date.now() - cached.at > TTL);
+    if (!force && cached && Date.now() - cached.at < TTL) return;
+    try { const r = await fetch(URL_API); if (!r.ok) throw 0; const d = await r.json(); if (!d.current) throw 0;
+      try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), d })); } catch (_) {} render(d, false);
+    } catch (_) { if (!cached) { body.innerHTML = '<p class="text-sm text-gray-500">Chưa tải được số liệu thời tiết. <a href="https://thoitiet.online/quang-tri/xa-cam-lo/" target="_blank" rel="noopener" class="text-green-700 font-semibold hover:underline">Xem tại thoitiet.online ↗</a></p>'; upd.textContent = 'mất kết nối'; } }
+  }
+  load(false); setInterval(() => load(true), TTL);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(false); });
 })();
 </script>
 </body>
