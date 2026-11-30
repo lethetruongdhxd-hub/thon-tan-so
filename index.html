@@ -149,17 +149,7 @@
           <a href="#gioi-thieu" data-v="gioi-thieu" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-book"/></svg><span>Giới thiệu</span></a>
           <a href="#tin-moi" data-v="tin-moi" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-news"/></svg><span>Tin mới</span></a>
           <a href="#tin-an-ninh" data-v="tin-an-ninh" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-shield"/></svg><span>Tin an ninh</span></a>
-          <div class="relative" id="dv">
-            <button type="button" id="dv-btn" aria-expanded="false" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-grid"/></svg><span>Dịch vụ số</span><svg class="w-4 h-4 transition-transform duration-300 shrink-0 hidden lg:block" id="dv-chev"><use href="#i-down"/></svg></button>
-            <div id="dv-menu" class="absolute top-full left-0 pt-2 w-56 z-50 hidden">
-              <div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden text-[13px] py-1.5">
-                <a href="#dat-lich" class="flex items-center gap-2 px-4 py-2.5 text-gray-700 hover:bg-purple-50 hover:text-purple-700 font-semibold transition-colors"><svg class="w-[18px] h-[18px] text-purple-500 shrink-0"><use href="#i-cal"/></svg>Đặt lịch trực tuyến</a>
-                <a href="#gop-y" class="flex items-center gap-2 px-4 py-2.5 text-gray-700 hover:bg-purple-50 hover:text-purple-700 font-semibold transition-colors"><svg class="w-[18px] h-[18px] text-purple-500 shrink-0"><use href="#i-msg"/></svg>Gửi ý kiến - Góp ý</a>
-                <a href="https://dichvucong.gov.vn" target="_blank" rel="noopener" class="flex items-center gap-2 px-4 py-2.5 text-gray-700 hover:bg-purple-50 hover:text-purple-700 font-semibold transition-colors"><svg class="w-[18px] h-[18px] text-purple-500 shrink-0"><use href="#i-gov"/></svg>Cổng dịch vụ công</a>
-                <a href="https://www.quangtri.gov.vn" target="_blank" rel="noopener" class="flex items-center gap-2 px-4 py-2.5 text-gray-700 hover:bg-purple-50 hover:text-purple-700 font-semibold transition-colors"><svg class="w-[18px] h-[18px] text-purple-500 shrink-0"><use href="#i-ext"/></svg>Cổng thông tin Quảng Trị</a>
-              </div>
-            </div>
-          </div>
+          <a href="#gop-y" data-v="gop-y" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-msg"/></svg><span>Gửi ý kiến - Góp ý</span></a>
           <a href="#thu-vien-so" data-v="thu-vien-so" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-book"/></svg><span>Thư viện số</span></a>
           <a href="#du-lieu-thon" data-v="du-lieu-thon" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-db"/></svg><span>Dữ liệu thôn</span></a>
           <a href="#van-hoa-du-lich" data-v="van-hoa-du-lich" class="nav-item px-4 lg:px-5 py-3.5 rounded-full text-[14px] lg:text-[16px] font-bold flex items-center gap-2 lg:gap-2.5 whitespace-nowrap text-gray-600"><svg class="w-5 h-5 shrink-0"><use href="#i-compass"/></svg><span>Văn hóa – Du lịch</span></a>
@@ -1293,7 +1283,7 @@
   /* ====== FORM GÓP Ý / ĐẶT LỊCH ====== */
   const formView = (id, title, desc, isCal) => `
     <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8">
-      <p class="text-xs text-gray-400 mb-2"><a href="#trang-chu" class="hover:text-blue-600">Trang chủ</a> › Dịch vụ số › ${esc(title)}</p>
+      <p class="text-xs text-gray-400 mb-2"><a href="#trang-chu" class="hover:text-blue-600">Trang chủ</a> › ${esc(title)}</p>
       <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">${esc(title)}</h1><p class="text-gray-600 mt-2">${esc(desc)}</p>
     </div>
     <form class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8 grid gap-4 max-w-3xl" data-form="${id}" novalidate>
@@ -1462,8 +1452,7 @@
 
   /* ====== ĐIỀU HƯỚNG ====== */
   const VIEWS = ['tim-kiem', 'trang-chu', 'gioi-thieu', 'tin-moi', 'tin-an-ninh', 'thu-vien-so', 'du-lieu-thon', 'van-hoa-du-lich', 'lien-he', 'dat-lich', 'gop-y'];
-  $('#mob-links').innerHTML = [...document.querySelectorAll('#navlinks a.nav-item')].map(a => `<a href="${a.getAttribute('href')}" class="flex items-center gap-2 px-3 py-3 rounded-2xl hover:bg-gray-50">${a.innerHTML}</a>`).join('') +
-    '<a href="#dat-lich" class="flex items-center gap-2 px-3 py-3 rounded-2xl hover:bg-gray-50"><svg class="w-5 h-5 text-purple-500"><use href="#i-cal"/></svg><span>Đặt lịch</span></a><a href="#gop-y" class="flex items-center gap-2 px-3 py-3 rounded-2xl hover:bg-gray-50"><svg class="w-5 h-5 text-purple-500"><use href="#i-msg"/></svg><span>Góp ý</span></a>';
+  $('#mob-links').innerHTML = [...document.querySelectorAll('#navlinks a.nav-item')].map(a => `<a href="${a.getAttribute('href')}" class="flex items-center gap-2 px-3 py-3 rounded-2xl hover:bg-gray-50">${a.innerHTML}</a>`).join('');
   const fig = (b, cls) => `<figure class="${cls}"><button type="button" data-pic="${esc(b.img)}" class="block w-full overflow-hidden rounded-2xl bg-gray-100"><img src="${esc(b.img)}" alt="${esc(b.cap)}" loading="lazy" class="w-full h-full object-cover hover:scale-[1.02] transition duration-300"></button><figcaption class="mt-2 text-xs text-gray-500 italic text-center">${esc(b.cap)}</figcaption></figure>`;
   const block = b => typeof b === 'string' ? `<p class="text-[15px] text-gray-700 leading-relaxed sm:text-justify">${esc(b)}</p>`
     : b.h ? `<h2 class="text-lg sm:text-xl font-bold text-blue-800 pt-2">${esc(b.h)}</h2>`
@@ -1574,22 +1563,17 @@
     const v = post ? 'bai-viet' : (VIEWS.includes(h) ? h : 'trang-chu');
     document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.dataset.view === v));
     document.querySelectorAll('#navlinks a.nav-item').forEach(a => { const on = a.dataset.v === v; a.classList.toggle('active-pill-item', on); a.classList.toggle('text-gray-600', !on); });
-    $('#dv-btn').classList.toggle('active-pill-item', v === 'dat-lich' || v === 'gop-y');
-    $('#mob-menu').classList.add('hidden'); $('#dv-menu').classList.add('hidden');
+    $('#mob-menu').classList.add('hidden');
     if (h && (VIEWS.includes(h) || post)) window.scrollTo({ top: 0 });
   };
   addEventListener('hashchange', show); show();
-  const dv = $('#dv'), dvMenu = $('#dv-menu');
-  const setDv = open => { dvMenu.classList.toggle('hidden', !open); $('#dv-btn').setAttribute('aria-expanded', open); $('#dv-chev').style.transform = open ? 'rotate(180deg)' : ''; };
-  $('#dv-btn').addEventListener('click', () => setDv(dvMenu.classList.contains('hidden')));
-  dv.addEventListener('mouseenter', () => setDv(true)); dv.addEventListener('mouseleave', () => setDv(false));
   $('#mob-btn').addEventListener('click', () => $('#mob-menu').classList.toggle('hidden'));
 
   const auth = $('#auth');
   const openAuth = () => { auth.classList.remove('hidden'); auth.classList.add('flex'); };
   const closeAuth = () => { auth.classList.add('hidden'); auth.classList.remove('flex'); };
   auth.addEventListener('click', e => { if (e.target === auth || e.target.closest('[data-close]')) closeAuth(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape') { closeAuth(); setDv(false); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape') { closeAuth(); } });
 
   /* ====== TRỢ LÝ CỦA THÔN: trả lời từ dữ liệu trang + tin chính thống (Báo Chính phủ, VTV, Nhân Dân, Báo Quảng Trị, QĐND, TTXVN) ====== */
   const nv = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
@@ -1602,7 +1586,6 @@
   const STAT_KEYS = [[['số hộ', 'bao nhiêu hộ', 'mấy hộ'], ['507 hộ', 'Số hộ']], [['nhân khẩu', 'dân số', 'bao nhiêu người', 'bao nhiêu dân'], ['1.566 người', 'Số nhân khẩu']], [['xóm', 'tổ dân cư'], ['3 xóm/tổ', 'Số xóm, tổ dân cư']], [['đảng viên'], ['64 người', 'Số đảng viên']], [['cận nghèo'], ['13 hộ', 'Số hộ cận nghèo']], [['hộ nghèo'], ['5 hộ', 'Số hộ nghèo']], [['thu nhập'], ['75 triệu đồng/người/năm', 'Thu nhập bình quân đầu người']], [['nước sạch'], ['100%', 'Tỷ lệ hộ dùng nước sạch']], [['cao su'], ['253 ha', 'Diện tích cây cao su']], [['diện tích tiêu', 'diện tích hồ tiêu', 'bao nhiêu ha tiêu'], ['11,5 ha', 'Diện tích hồ tiêu']], [['diện tích chè', 'bao nhiêu ha chè'], ['1 ha', 'Diện tích chè']], [['điện thoại thông minh', 'smartphone'], ['90%', 'Hộ có điện thoại thông minh']], [['nhóm zalo'], ['400 hộ', 'Hộ tham gia nhóm Zalo thôn']]];
   const SERVICES = [
     [['góp ý', 'phản ánh', 'kiến nghị'], () => `Bà con vào ${A('#gop-y', 'Gửi ý kiến – Góp ý')} để ghi nội dung, hoặc gọi/nhắn Zalo số liên hệ của trang: ${A('tel:' + VILLAGE.sdt.replace(/\s/g, ''), VILLAGE.sdt)}.`],
-    [['đặt lịch', 'hẹn gặp', 'lịch hẹn'], () => `Bà con vào ${A('#dat-lich', 'Đặt lịch trực tuyến')} để hẹn làm việc với Ban điều hành thôn.`],
     [['dịch vụ công', 'thủ tục', 'hồ sơ', 'giấy tờ', 'khai sinh', 'cư trú', 'chứng thực', 'đất đai', 'sổ đỏ'], () => `Thủ tục hành chính bà con nộp trực tuyến tại ${A('https://dichvucong.gov.vn', 'Cổng Dịch vụ công quốc gia')} hoặc trên ứng dụng VNeID; cần hướng dẫn trực tiếp xin liên hệ bộ phận một cửa UBND xã Cam Lộ.`],
     [['cài app', 'tải app', 'ứng dụng', 'thông báo'], () => 'Bà con bấm nút "Cài app & nhận thông báo" ở chân trang để cài trang thôn lên điện thoại.'],
     [['chỉ đường', 'bản đồ', 'đường đi'], () => `Bấm ${A(MAPS, 'mở Google Maps')} để chỉ đường tới đền thờ vua Hàm Nghi – Di tích Thành Tân Sở.`],
