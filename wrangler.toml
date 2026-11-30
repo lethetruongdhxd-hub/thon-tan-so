@@ -1,0 +1,10 @@
+# Cấu hình Cloudflare Pages cho trang thôn Tân Sở
+name = "thontanso"
+pages_build_output_dir = "."
+compatibility_date = "2025-01-01"
+
+# Cơ sở dữ liệu: góp ý, bình luận, thả tim, lượt truy cập
+[[d1_databases]]
+binding = "DB"
+database_name = "thontanso-db"
+database_id = "9a2ab20a-9d79-4804-a70e-758b39c06b06"
