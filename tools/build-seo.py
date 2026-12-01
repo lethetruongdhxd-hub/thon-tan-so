@@ -7,7 +7,7 @@ Chạy từ thư mục gốc của kho, sau mỗi lần thêm/sửa bài:
 Cách làm: mở index.html bằng trình duyệt không giao diện (Playwright), hiển thị từng bài
 (#bai-<id>), lấy đúng phần nội dung bài đã dựng, rồi ghi ra /bai/<id>/index.html dạng HTML
 tĩnh (Google đọc được ngay, không cần chạy JavaScript). Trang tĩnh giữ thẻ chia sẻ Open Graph
-và có nút mở bài trên trang thôn để bà con thích, bình luận.
+và có sẵn khung thích, bình luận, chia sẻ ngay dưới bài (tt.js).
 Đồng thời cập nhật khối "Bài viết" ở chân trang chủ (liên kết thật tới /bai/<id>/).
 """
 import asyncio, datetime, html, json, os, re, subprocess, sys, threading, http.server, socketserver, functools
@@ -122,11 +122,8 @@ PAGE = """<!DOCTYPE html>
   <nav class="text-xs text-gray-500 mb-3" aria-label="breadcrumb"><a href="/" class="hover:text-blue-700">Trang chủ</a> › <a href="/#{section}" class="hover:text-blue-700">{section_name}</a> › <span class="text-gray-700">{title}</span></nav>
   <article class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
 {content}
+    <div id="tt" data-id="{id}" class="px-6 sm:px-10 pb-8 max-w-4xl mx-auto"></div>
   </article>
-  <div class="mt-5 flex flex-wrap gap-3">
-    <a href="/#bai-{id}" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">❤️ Thích, bình luận, chia sẻ bài này trên trang thôn</a>
-    <a href="/" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-sm font-bold">← Về trang chủ thôn Tân Sở</a>
-  </div>
   <section class="mt-8 bg-white rounded-3xl border border-gray-100 p-5 sm:p-6">
     <h2 class="text-lg font-extrabold text-gray-900 mb-3">Bài viết khác về thôn Tân Sở</h2>
     <ul class="grid sm:grid-cols-2 gap-2 text-sm">{others}</ul>
@@ -139,6 +136,7 @@ PAGE = """<!DOCTYPE html>
     <p>Liên hệ: Trưởng thôn <a class="text-white font-semibold" href="tel:0906556123">0906 556 123</a> · Hỗ trợ trang <a class="text-white font-semibold" href="tel:0905455233">0905 455 233</a> · <a class="underline" href="{site}/">www.tanso.ap.vn</a></p>
   </div>
 </footer>
+<script src="/tt.js" defer></script>
 </body>
 </html>
 """
