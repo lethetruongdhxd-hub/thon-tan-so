@@ -276,29 +276,36 @@ const searchDDG = async (q) => {
 const askGeminiOnline = async (q, localHint) => {
   const key = clean(process.env.GEMINI_API_KEY, 120);
   if (!key) return '';
-  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 12000);
-  try {
-    const sys = 'Bạn là Trợ lý thông minh của thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị (www.tanso.ap.vn). Trả lời ngắn gọn, chính xác, lịch sự bằng tiếng Việt dễ đọc trên Zalo (dưới 1500 ký tự, không dùng bảng markdown phức tạp). Ưu tiên dữ liệu thôn Tân Sở khi hỏi về thôn, và dùng Google Search cho các câu hỏi kiến thức/thời sự/giá cả/kỹ thuật ngoài trang web.';
-    const prompt = localHint ? `Thông tin tham khảo từ tanso.ap.vn:\n${localHint}\n\nCâu hỏi của người dùng: ${q}` : q;
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-      method: 'POST',
-      signal: ctl.signal,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: sys }] },
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        tools: [{ google_search: {} }],
-        generationConfig: { maxOutputTokens: 700, temperature: 0.3 },
-      }),
-    });
-    if (!r.ok) return '';
-    const d = await r.json();
-    const txt = (d?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
-    const chunks = d?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-    const srcs = chunks.map(c => c.web).filter(w => w?.uri && w?.title).slice(0, 3);
-    if (!txt) return '';
-    return txt + (srcs.length ? '\n\n🔗 Nguồn tham khảo:\n' + srcs.map(s => `• ${s.title}: ${s.uri}`).join('\n') : '');
-  } catch (e) { return ''; } finally { clearTimeout(tm); }
+  const villageCtx = 'Bối cảnh cố định: Thôn Tân Sở thuộc xã Cam Lộ, tỉnh Quảng Trị (vùng Cùa), có 507 hộ, 1.566 nhân khẩu, 3 xóm, 64 đảng viên; nơi có Di tích lịch sử quốc gia Thành Tân Sở & Đền thờ vua Hàm Nghi (ban Chiếu Cần Vương ngày 13/7/1885). Bí thư Chi bộ: Mai Thị Hằng (0947 539 045); Phó Bí thư Chi bộ / Trưởng thôn: Nguyễn Ngọc Thanh (0906 556 123). Đặc sản: hồ tiêu Cùa, gà Cùa, gà nấu ném, chè cổ thụ, giếng cổ, cao dược liệu Định Sơn. Website chính thức: https://www.tanso.ap.vn.';
+  const sys = `Bạn là Trợ lý AI thông minh của thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị. ${villageCtx} Quy tắc trả lời: viết tiếng Việt tự nhiên, ngắn gọn, chính xác, lịch sự, dễ đọc trên Zalo (dưới 1500 ký tự). KHÔNG dùng ký tự markdown ** hay ###; dùng gạch đầu dòng (•) và biểu tượng phù hợp. Luôn sử dụng Google Search khi câu hỏi cần thông tin mới, giá cả, tin tức, kỹ thuật, pháp luật hoặc kiến thức ngoài trang web.`;
+  const prompt = localHint ? `Thông tin liên quan từ tanso.ap.vn:\n${localHint}\n\nCâu hỏi của người dùng: ${q}` : q;
+  const pref = clean(process.env.GEMINI_MODEL, 60);
+  const models = [...new Set([pref, 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-2.5-flash'].filter(Boolean))];
+  for (const model of models) {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 14000);
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+        method: 'POST',
+        signal: ctl.signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sys }] },
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          tools: [{ google_search: {} }],
+          generationConfig: { maxOutputTokens: 800, temperature: 0.35 },
+        }),
+      });
+      if (!r.ok) continue;
+      const d = await r.json();
+      let txt = (d?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+      if (!txt) continue;
+      txt = txt.replace(/\*\*(.*?)\*\*/g, '$1').replace(/^#{1,4}\s+/gm, '').trim();
+      const chunks = d?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+      const srcs = chunks.map(c => c.web).filter(w => w?.uri && w?.title).filter((w, i, a) => a.findIndex(x => x.uri === w.uri) === i).slice(0, 3);
+      return txt + (srcs.length ? '\n\n🔗 Nguồn tham khảo:\n' + srcs.map(s => `• ${s.title}: ${s.uri}`).join('\n') : '');
+    } catch (e) {} finally { clearTimeout(tm); }
+  }
+  return '';
 };
 
 const searchWebOnline = async (q, localDoc) => {
@@ -402,7 +409,12 @@ const answerSmart = async (rawText, chatId, chatType, senderName) => {
     return await searchWebOnline(subQ, localHit?.doc || null);
   }
 
-  // 3. Tra cứu Hòm thư góp ý hoặc mã phiếu GY-
+  // 2c. Các yêu cầu soạn thảo / viết bài / tư vấn tổng hợp -> chuyển thẳng cho Gemini AI + Google Search nếu đã cấu hình GEMINI_API_KEY
+  if (process.env.GEMINI_API_KEY && has(q, 'viết giúp', 'soạn giúp', 'soạn thảo', 'tóm tắt', 'giải thích', 'tư vấn', 'phân tích', 'so sánh', 'dịch sang', 'gợi ý')) {
+    const localHit = searchDocs(q);
+    const ai = await askGeminiOnline(q, localHit ? `${localHit.doc.title}: ${localHit.doc.text} ${localHit.bestPara || ''}` : '');
+    if (ai) return ai.slice(0, 1950);
+  }
   if (/GY-\d{6}-\d{3,5}/i.test(q) || has(q, 'xem góp ý', 'hòm thư', 'tình trạng góp ý', 'có bao nhiêu góp ý', 'góp ý mới', 'danh sách góp ý')) {
     return await getFeedbackSummary(q);
   }
