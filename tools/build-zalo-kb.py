@@ -46,9 +46,11 @@ EXTRACT_JS = r"""
       ...(video ? { video: 'https://drive.google.com/file/d/' + video + '/view' } : {}),
     });
   };
-  (POSTS || []).forEach(add);
+  // Ưu tiên bài có body đầy đủ (ARTICLES, WATER, rồi mới tới POSTS) để không mất đoạn văn/lời bài hát
+  (POSTS || []).filter(p => p.body).forEach(add);
   (ARTICLES || []).forEach(add);
   (WATER || []).forEach(add);
+  (POSTS || []).filter(p => !p.body).forEach(add);
   return { docs };
 }
 """
