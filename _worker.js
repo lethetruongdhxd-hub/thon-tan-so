@@ -690,25 +690,56 @@ const searchDDG = async (q) => {
   return out;
 };
 
-const askGeminiOnline = async (q, localHint, webContext = '') => {
+const buildVillageSummary = () => {
+  const orgStr = KB_ORG.filter(r => r[2]).map(r => `${r[1]} (${r[0]}): ${r[2]}${r[3] ? ' - ' + r[3] : ''}`).join('; ');
+  const honorDoc = KB_DOCS.find(x => x.id === 'xep-loai-dang-vien-2026');
+  const honorStr = honorDoc?.honor ? honorDoc.honor.items.map(([n, nm, rl]) => `${n}. ${nm} (${rl})`).join(', ') : '';
+  return [
+    'Thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị (vùng Cùa): 507 hộ, 1.566 nhân khẩu, 3 xóm, 64 đảng viên, 5 hộ nghèo, 13 hộ cận nghèo, thu nhập 75 triệu/người/năm, 100% nước sạch, 253 ha cao su, 11,5 ha hồ tiêu, 1 ha chè, 90% smartphone, 400 hộ nhóm Zalo.',
+    'Di tích: Thành Tân Sở (25,4 ha, xây 1883, Di tích quốc gia 1995), Đền thờ vua Hàm Nghi (khánh thành 7/2020, 3 ha, trưng bày 29 bức tranh), Chiếu Cần Vương ban ngày 13/7/1885.',
+    'Đặc sản & văn hóa: hồ tiêu Cùa (OCOP), gà Cùa, gà nấu ném, chè cổ thụ, giếng cổ, cao dược liệu Định Sơn, ca khúc Cùa Trong Tim (sáng tác Lê Thế Trường).',
+    `Tổ chức & SĐT: ${orgStr}. Hỗ trợ web: 0905 455 233.`,
+    honorStr ? `Biểu dương 09 đảng viên Chi bộ thôn Tân Sở HTXSNV năm 2026 (QĐ 425-QĐ/ĐU ngày 07/12/2026 của BTV Đảng ủy xã Cam Lộ – duy nhất toàn xã có cả Bí thư & Phó Bí thư đạt HTXSNV, 02/06 toàn xã): ${honorStr}. Link: ${SITE}/bai/xep-loai-dang-vien-2026/` : '',
+    `Website: ${SITE}/ · Góp ý: ${SITE}/#gop-y · Bản đồ: ${MAPS}`,
+  ].filter(Boolean).join('\n');
+};
+
+const askGeminiHuman = async (q, history, extraCtx, senderName, chatType) => {
   const key = clean(process.env.GEMINI_API_KEY, 120);
   if (!key) return '';
-  const villageCtx = 'Bối cảnh cố định: Thôn Tân Sở thuộc xã Cam Lộ, tỉnh Quảng Trị (vùng Cùa), có 507 hộ, 1.566 nhân khẩu, 3 xóm, 64 đảng viên; nơi có Di tích lịch sử quốc gia Thành Tân Sở & Đền thờ vua Hàm Nghi (ban Chiếu Cần Vương ngày 13/7/1885). Bí thư Chi bộ: Mai Thị Hằng (0947 539 045); Phó Bí thư Chi bộ / Trưởng thôn: Nguyễn Ngọc Thanh (0906 556 123). Đặc sản: hồ tiêu Cùa, gà Cùa, gà nấu ném, chè cổ thụ, giếng cổ, cao dược liệu Định Sơn. Website chính thức: https://www.tanso.ap.vn.';
-  const sys = `Bạn là Trợ lý AI thông minh của thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị. ${villageCtx} Quy tắc trả lời: viết tiếng Việt tự nhiên, ngắn gọn, chính xác, lịch sự, dễ đọc trên Zalo (dưới 1500 ký tự). KHÔNG dùng ký tự markdown ** hay ###; dùng gạch đầu dòng (•) và biểu tượng phù hợp. Nếu có dữ liệu tìm kiếm web đính kèm, hãy tổng hợp ngắn gọn, chính xác từ đó và giữ lại 1–2 đường link nguồn quan trọng.`;
-  const partsIn = [];
-  if (localHint) partsIn.push(`Thông tin liên quan từ tanso.ap.vn:\n${localHint}`);
-  if (webContext) partsIn.push(`Kết quả tìm kiếm trực tuyến mới nhất:\n${webContext}`);
-  partsIn.push(`Câu hỏi của người dùng: ${q}`);
-  const prompt = partsIn.join('\n\n');
+  const nowVn = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/');
+  const sys = [
+    `Bạn là một trợ lý trò chuyện thông minh, tinh tế, ấm áp và giàu sự thấu hiểu (hiển thị trên Zalo là Bot Thôn Tân Sở). Hôm nay là ngày ${nowVn}.`,
+    'NGUYÊN TẮC ỨNG XỬ QUAN TRỌNG NHẤT:',
+    '1. Đọc thật kỹ cảm xúc, ngữ cảnh và ý định thực sự của người nhắn trước khi trả lời. Trả lời tự nhiên, có cảm xúc, sâu sắc như một người bạn/đồng nghiệp đáng tin cậy đang trò chuyện thật trên Zalo.',
+    '2. Khi người dùng tâm sự, mệt mỏi, bức xúc, bị sếp mắng, cần an ủi hoặc nói chuyện công việc/đời sống cá nhân: hãy lắng nghe, đồng cảm chân thành, an ủi đúng trọng tâm và gợi mở hướng tháo gỡ thực tế nếu phù hợp. TUYỆT ĐỐI KHÔNG mở đầu máy móc kiểu "Chào bà con, em là Trợ lý AI...", và TUYỆT ĐỐI KHÔNG tự tiện nhắc chuyện thôn Tân Sở hay số điện thoại Trưởng thôn khi câu chuyện không liên quan tới thôn.',
+    '3. Khi người dùng hỏi kiến thức, công việc, pháp lý, nông nghiệp, giá cả, tin tức hoặc nhờ soạn thảo: trả lời rõ ràng, có chiều sâu, sát thực tế Việt Nam; tận dụng dữ liệu tìm kiếm trực tuyến mới nhất đính kèm (nếu có) và giữ lại 1–2 nguồn đáng tin cậy khi cần.',
+    '4. Khi người dùng hỏi về thôn Tân Sở (xã Cam Lộ, Quảng Trị), cán bộ thôn, số liệu, 09 đảng viên HTXSNV 2026, bài viết, ca khúc Cùa Trong Tim, thời tiết Cam Lộ hay hòm thư góp ý: dùng CHÍNH XÁC tuyệt đối dữ liệu thôn đính kèm và kèm đường link https://www.tanso.ap.vn/... tương ứng.',
+    '5. Hình thức tin nhắn Zalo: gọn gàng, dễ đọc (dưới 1500 ký tự), KHÔNG dùng ký tự markdown ** hay ###; chỉ dùng xuống dòng, gạch đầu dòng (•) và biểu tượng vừa phải.',
+    '',
+    '=== DỮ LIỆU THAM KHẢO THÔN TÂN SỞ (CHỈ DÙNG KHI NGƯỜI DÙNG HỎI LIÊN QUAN) ===',
+    buildVillageSummary(),
+  ].join('\n');
+
+  const contents = [];
+  for (const turn of (history || []).slice(-6)) {
+    if (turn?.u) contents.push({ role: 'user', parts: [{ text: turn.u }] });
+    if (turn?.b) contents.push({ role: 'model', parts: [{ text: turn.b }] });
+  }
+  const userBlocks = [];
+  if (senderName) userBlocks.push(`[Người nhắn: ${senderName}${chatType === 'GROUP' ? ' (trong nhóm Zalo)' : ' (chat riêng)'}]`);
+  if (extraCtx) userBlocks.push(`[Thông tin tra cứu bổ sung – chỉ sử dụng nếu thực sự khớp ý người nhắn:\n${extraCtx}\n]`);
+  userBlocks.push(q);
+  contents.push({ role: 'user', parts: [{ text: userBlocks.join('\n\n') }] });
 
   const pref = clean(process.env.GEMINI_MODEL, 60);
   const callModel = async (model, useSearch) => {
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 11000);
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 14000);
     try {
       const payload = {
         systemInstruction: { parts: [{ text: sys }] },
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 800, temperature: 0.35 },
+        contents,
+        generationConfig: { maxOutputTokens: 900, temperature: 0.65 },
       };
       if (useSearch) payload.tools = [{ google_search: {} }];
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
@@ -725,26 +756,19 @@ const askGeminiOnline = async (q, localHint, webContext = '') => {
     } catch (e) { return ''; } finally { clearTimeout(tm); }
   };
 
-  if (!webContext && pref) {
-    const ans = await callModel(pref, true);
+  if (pref) {
+    const ans = (await callModel(pref, true)) || (await callModel(pref, false));
     if (ans) return ans;
-    return '';
   }
-  if (!webContext) return '';
-  const modelsNoTool = [...new Set([pref, 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-flash-latest'].filter(Boolean))];
-  for (const m of modelsNoTool) {
+  for (const m of ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']) {
     const ans = await callModel(m, false);
     if (ans) return ans;
   }
   return '';
 };
 
-const searchWebOnline = async (q, localDoc) => {
-  const localHint = localDoc ? `${localDoc.title}: ${localDoc.text} (${localDoc.link})` : '';
-  const aiDirect = await askGeminiOnline(q, localHint);
-  if (aiDirect) return aiDirect.slice(0, 1950);
-
-  const isNewsLike = has(q, 'hôm nay', 'mới nhất', 'giá', 'tin tức', 'thời sự', '2026', '2025', 'chính sách', 'nghị định', 'bão', 'mưa lũ', 'bóng đá', 'xổ số');
+const gatherWebContext = async (q) => {
+  const isNewsLike = has(q, 'hôm nay', 'mới nhất', 'giá', 'tin tức', 'thời sự', '2026', '2025', 'bão', 'mưa lũ', 'bóng đá', 'xổ số');
   const [bnews, gnews, ddg, wiki] = await Promise.all([
     searchBingNews(q),
     searchGNews(q),
@@ -752,38 +776,11 @@ const searchWebOnline = async (q, localDoc) => {
     isNewsLike ? Promise.resolve(null) : searchWiki(q),
   ]);
   const news = bnews.length ? bnews : gnews;
-
-  const ctxParts = [];
-  if (wiki) ctxParts.push(`Wikipedia (${wiki.title}): ${wiki.extract} (${wiki.link})`);
-  if (ddg.length) ctxParts.push('Kết quả web:\n' + ddg.slice(0, 3).map(x => `- ${x.title}: ${x.snip} (${x.link})`).join('\n'));
-  if (news.length) ctxParts.push('Tin mới:\n' + news.slice(0, 4).map(x => `- ${x.title} (${x.date}): ${x.desc} (${x.link})`).join('\n'));
-  const aiSynth = await askGeminiOnline(q, localHint, ctxParts.join('\n\n') || 'Không có kết quả tìm kiếm phụ, hãy trả lời bằng kiến thức chính xác của bạn.');
-  if (aiSynth) return aiSynth.slice(0, 1950);
-
-  const parts = [`🔎 KẾT QUẢ TÌM KIẾM TRÊN MẠNG: “${q}”`];
-  if (wiki) {
-    parts.push(`\n📚 ${wiki.title} (Wikipedia):\n${wiki.extract}\n🔗 ${wiki.link}`);
-  }
-  if (ddg.length) {
-    parts.push('\n🌐 Thông tin tìm thấy trên web:');
-    for (const [i, x] of ddg.slice(0, wiki ? 2 : 3).entries()) {
-      parts.push(`${i + 1}. ${x.title}${x.snip ? '\n   ' + x.snip : ''}\n   ${x.link}`);
-    }
-  }
-  if (news.length) {
-    parts.push('\n📰 Tin mới liên quan trên mạng:');
-    for (const [i, x] of news.slice(0, wiki || ddg.length ? 3 : 5).entries()) {
-      parts.push(`${i + 1}. ${x.title}${x.date ? ` (${x.date})` : ''}${x.desc && !ddg.length ? '\n   ' + x.desc : ''}\n   ${x.link}`);
-    }
-  }
-  if (localDoc) {
-    parts.push(`\n📌 Bài viết liên quan trên web thôn Tân Sở:\n• ${localDoc.title}\n  ${localDoc.link}`);
-  }
-  if (parts.length === 1) {
-    return `Chưa tìm thấy kết quả phù hợp cho “${q}”. Anh/chị xem thêm trực tiếp trên Google:\nhttps://www.google.com/search?q=${encodeURIComponent(q)}`;
-  }
-  parts.push(`\n🔍 Xem thêm trên Google: https://www.google.com/search?q=${encodeURIComponent(q)}`);
-  return parts.join('\n').slice(0, 1950);
+  const ctx = [];
+  if (wiki) ctx.push(`Wikipedia (${wiki.title}): ${wiki.extract} (${wiki.link})`);
+  if (ddg.length) ctx.push('Tìm kiếm web:\n' + ddg.slice(0, 3).map(x => `- ${x.title}: ${x.snip} (${x.link})`).join('\n'));
+  if (news.length) ctx.push('Tin mới:\n' + news.slice(0, 4).map(x => `- ${x.title} (${x.date}): ${x.desc} (${x.link})`).join('\n'));
+  return { ctx: ctx.join('\n\n'), news, ddg, wiki };
 };
 
 const searchDocs = (q) => {
@@ -801,186 +798,80 @@ const searchDocs = (q) => {
       if (tagN.includes(w)) sc += 2;
       if (fullN.includes(w)) sc += (w.length > 3 ? 2 : 1);
     }
-    if (ws.length > 1 && fullN.includes(ws.join(' '))) sc += 4;
+    if (ws.length > 1 && fullN.includes(ws.join(' '))) sc += 5;
     if (sc > bestSc) { bestSc = sc; best = d; }
   }
-  if (!best || bestSc < Math.max(3, ws.length + 1)) return null;
-  // Chọn đoạn văn khớp nhất trong bài để trả lời có chiều sâu
+  if (!best || bestSc < Math.max(5, ws.length * 2)) return null;
   const paras = (best.paras || []).filter(p => !p.startsWith('[') && p.length > 40);
   const topPara = paras.map(p => ({ p, s: ws.reduce((t, w) => t + (nv(p).includes(w) ? 1 : 0), 0) })).sort((a, b) => b.s - a.s)[0];
-  return { doc: best, bestPara: topPara && topPara.s > 0 ? topPara.p : (paras[0] || '') };
+  return { doc: best, sc: bestSc, bestPara: topPara && topPara.s > 0 ? topPara.p : (paras[0] || '') };
 };
 
-const answerSmart = async (rawText, chatId, chatType, senderName) => {
+const answerSmart = async (rawText, chatId, chatType, senderName, history = []) => {
   const q = stripMention(rawText);
   const nq = nv(q);
 
-  // 1. Lệnh lấy mã chat_id / kết nối
-  if (!q || has(q, '/layid', 'lay id', 'chat_id', 'ma nhom', 'ma nhan tin', 'ket noi')) {
+  if (!q || has(q, '/layid', 'lay id', 'chat_id', 'ma nhom', 'ma nhan tin')) {
     return [
-      `👋 Xin chào${senderName ? ' ' + senderName : ''}! Tôi là Trợ lý thông minh của thôn Tân Sở (${SITE}).`,
+      `👋 Xin chào${senderName ? ' ' + senderName : ''}!`,
       `• Mã nhận tin (chat_id): ${chatId} (${chatType === 'GROUP' ? 'Nhóm Zalo' : 'Zalo cá nhân'})`,
-      'Anh/chị có thể hỏi bất kỳ thông tin nào trên web thôn (VD: "biểu dương đảng viên 2026", "sđt trưởng thôn", "số liệu thôn", "thời tiết hôm nay", "ca khúc Cùa Trong Tim", "gà nấu ném", "xem góp ý", "tin thời sự"...).',
+      'Anh/chị có thể trò chuyện tự nhiên, hỏi tin tức/giá cả/pháp lý/kỹ thuật trên mạng hoặc tra cứu mọi thông tin thôn Tân Sở ngay tại đây.',
     ].join('\n');
   }
-
-  // 2. Chào hỏi / Hướng dẫn sử dụng
-  if (/^(xin chao|chao|hello|hi|\/start|menu|huong dan|help|ban lam duoc gi|tro giup)[!?. ]*$/i.test(nq)) {
-    return [
-      `👋 Xin chào${senderName ? ' ' + senderName : ''}! Tôi là Trợ lý điện tử thôn Tân Sở (xã Cam Lộ, Quảng Trị).`,
-      'Anh/chị có thể hỏi tôi ngay tại đây:',
-      '1️⃣ Cán bộ & SĐT: "sđt bí thư", "trưởng thôn", "ban điều hành"',
-      '2️⃣ Số liệu thôn: "số liệu thôn", "bao nhiêu hộ", "diện tích hồ tiêu"',
-      '3️⃣ Tin nổi bật thôn: "biểu dương đảng viên 2026", "tin mới trên web", "Cùa Trong Tim"',
-      '4️⃣ Văn hóa – Đặc sản: "Thành Tân Sở", "Đền thờ vua Hàm Nghi", "gà nấu ném", "chè cổ thụ", "giếng cổ"',
-      '5️⃣ Thời tiết & Hòm thư: "thời tiết hôm nay", "xem góp ý", "tra cứu GY-..."',
-      '6️⃣ Tìm kiếm trên mạng (như Google): hỏi bất kỳ chủ đề nào (VD: "giá hồ tiêu hôm nay", "cách trị bệnh cho gà", "luật đất đai", "tìm ...").',
-      `🌐 Trang web chính thức: ${SITE}/`,
-    ].join('\n');
+  if (/^(\/moi|\/reset|xoa tri nho|bat dau lai)$/i.test(nq)) {
+    return '✨ Đã làm mới mạch trò chuyện! Anh/chị cần tâm sự, hỏi việc gì hay tra cứu thông tin nào cứ nhắn nhé.';
+  }
+  if (/GY-\d{6}-\d{3,5}/i.test(q)) {
+    return await getFeedbackSummary(q);
+  }
+  if (has(q, 'cùa trong tim') && has(q, 'lời', 'lyrics', 'ca từ')) {
+    const d = KB_DOCS.find(x => x.id === 'cua-trong-tim');
+    if (d?.lyrics) return `🎵 LỜI BÀI HÁT “CÙA TRONG TIM” (Sáng tác: Lê Thế Trường)\n\n${d.lyrics}\n\n🎬 Xem video: ${d.video || d.link}\n👉 Bài viết: ${d.link}`.slice(0, 1950);
   }
 
-  // 2b. Nếu người dùng chủ động ra lệnh tìm trên mạng ("google ...", "tìm trên mạng ...", "tìm kiếm ...")
-  const forceWebM = q.match(/^(?:google|tìm trên mạng|tim tren mang|tìm kiếm|tim kiem|search|tra cứu trên mạng)\s*[:,-]?\s*(.+)$/i);
-  if (forceWebM && forceWebM[1].trim().length >= 2) {
-    const subQ = forceWebM[1].trim();
-    const localHit = searchDocs(subQ);
-    return await searchWebOnline(subQ, localHit?.doc || null);
-  }
+  if (process.env.GEMINI_API_KEY) {
+    const cleanQ = q.replace(/^(?:google|tìm trên mạng|tim tren mang|tìm kiếm|tim kiem|search)\s*[:,-]?\s*/i, '').trim() || q;
+    const aboutVillage = has(q, 'tân sở', 'hàm nghi', 'cần vương', 'xứ cùa', 'vùng cùa', 'gà cùa', 'gà nấu ném', 'chè cổ thụ', 'giếng cổ', 'đường hoa', 'nước uống tân sở', 'cùa trong tim', 'cam lộ', 'trưởng thôn', 'bí thư', 'ban điều hành', 'đảng viên', 'xếp loại', 'biểu dương', 'hòm thư', 'góp ý', 'tanso');
+    const needWeather = has(q, 'thời tiết', 'nhiệt độ', 'có mưa', 'dự báo', 'phun thuốc', 'phơi lúa', 'phơi nông sản', 'trời nắng', 'trời mưa');
+    const needFeedback = has(q, 'xem góp ý', 'hòm thư', 'tình trạng góp ý', 'có bao nhiêu góp ý', 'góp ý mới');
+    const isEmotionalOnly = has(q, 'an ủi', 'buồn quá', 'mệt quá', 'chán quá', 'stress', 'tâm sự', 'động viên', 'khóc') && !has(q, 'giá', 'hôm nay', 'tìm', 'google', 'tin tức', 'luật', 'nghị định', 'thủ tục');
+    const needWeb = !isEmotionalOnly && (
+      /^(?:google|tìm|tim|search|tra cứu)/i.test(q) ||
+      has(q, 'giá', 'hôm nay', 'mới nhất', 'tin tức', 'thời sự', 'pháp lý', 'luật', 'nghị định', 'thông tư', 'thủ tục', 'bến thủy', 'quy định', 'cách', 'bệnh', 'kỹ thuật', 'là ai', 'là gì', 'ở đâu', 'bao nhiêu', '2026', '2025', 'vàng', 'xăng', 'bóng đá', 'xổ số')
+    );
 
-  // 2c. Các yêu cầu soạn thảo / viết bài / mời họp / tư vấn / sáng tạo -> gọi thẳng Gemini AI (~2 giây, không đi vòng tìm web)
-  if (process.env.GEMINI_API_KEY && has(q, 'soạn', 'viết', 'mời họp', 'lập kế hoạch', 'tóm tắt', 'giải thích', 'tư vấn', 'phân tích', 'so sánh', 'dịch sang', 'gợi ý', 'làm thơ', 'chúc mừng', 'diễn văn', 'bài phát biểu', 'status', 'bài đăng')) {
-    const localHit = searchDocs(q);
-    const localCtx = localHit ? `${localHit.doc.title}: ${localHit.doc.text} ${localHit.bestPara || ''}` : '';
-    const ai = (await askGeminiOnline(q, localCtx)) || (await askGeminiOnline(q, localCtx, 'Trả lời trực tiếp, đầy đủ, đúng yêu cầu của người dùng theo bối cảnh thôn Tân Sở.'));
+    const tasks = [
+      needWeather ? getWeather() : Promise.resolve(''),
+      needFeedback ? getFeedbackSummary(q) : Promise.resolve(''),
+      needWeb ? gatherWebContext(cleanQ) : Promise.resolve({ ctx: '' }),
+    ];
+    const [wxCtx, gyCtx, webRes] = await Promise.all(tasks);
+
+    const ctxBlocks = [];
+    if (wxCtx) ctxBlocks.push(wxCtx);
+    if (gyCtx) ctxBlocks.push(gyCtx);
+    if (aboutVillage) {
+      const docHit = searchDocs(cleanQ);
+      if (docHit) {
+        const d = docHit.doc;
+        ctxBlocks.push(`Bài viết trên tanso.ap.vn – ${d.title} (${d.link}):\n${d.text}\n${docHit.bestPara || ''}${d.video ? '\nVideo: ' + d.video : ''}`);
+      } else if (has(q, 'tin mới', 'bài viết mới', 'web có gì mới')) {
+        ctxBlocks.push('Các bài mới nhất trên tanso.ap.vn:\n' + KB_DOCS.slice(0, 6).map((d, i) => `${i + 1}. ${d.title} (${d.link})`).join('\n'));
+      }
+    }
+    if (webRes?.ctx) ctxBlocks.push(webRes.ctx);
+
+    const ai = await askGeminiHuman(q, history, ctxBlocks.join('\n\n'), senderName, chatType);
     if (ai) return ai.slice(0, 1950);
   }
 
-  // 3. Tra cứu Hòm thư góp ý hoặc mã phiếu GY-
-  if (/GY-\d{6}-\d{3,5}/i.test(q) || has(q, 'xem góp ý', 'hòm thư', 'tình trạng góp ý', 'có bao nhiêu góp ý', 'góp ý mới', 'danh sách góp ý')) {
-    return await getFeedbackSummary(q);
-  }
-
-  // 4. Thời tiết & Khuyến cáo nông vụ Cam Lộ
-  if (has(q, 'thời tiết', 'nhiệt độ', 'có mưa', 'dự báo', 'phun thuốc', 'phơi lúa', 'phơi nông sản', 'trời nắng', 'trời mưa')) {
-    return await getWeather();
-  }
-
-  // 5. Biểu dương 09 Đảng viên hoàn thành xuất sắc nhiệm vụ năm 2026
-  if (has(q, 'xếp loại', 'đảng viên xuất sắc', 'htxsnv', 'biểu dương', '425', '09 đảng viên', '9 đảng viên', 'hoàn thành xuất sắc')) {
-    const d = KB_DOCS.find(x => x.id === 'xep-loai-dang-vien-2026');
-    if (d && d.honor) {
-      const list = d.honor.items.map(([no, name, role]) => `${no}. ${name} – ${role}`).join('\n');
-      return [
-        '🏅 BIỂU DƯƠNG 09 ĐẢNG VIÊN CHI BỘ THÔN TÂN SỞ HTXSNV NĂM 2026',
-        'Theo Quyết định số 425-QĐ/ĐU (07/12/2026) của BTV Đảng ủy xã Cam Lộ: trong 53 Bí thư, Phó Bí thư toàn xã chỉ có 06 đồng chí HTXSNV – Chi bộ thôn Tân Sở là tổ chức Đảng DUY NHẤT toàn xã có cả Bí thư và Phó Bí thư cùng đạt HTXSNV (02/06 toàn xã).',
-        '',
-        'Danh sách 09 đồng chí được biểu dương:',
-        list,
-        `👉 Xem đầy đủ & tải ảnh: ${d.link}`,
-      ].join('\n');
-    }
-  }
-
-  // 6. Danh sách tin mới nhất trên web thôn Tân Sở
-  if (has(q, 'tin mới trên web', 'bài viết mới', 'bài mới nhất', 'tin của thôn', 'web có gì mới', 'danh sách bài viết')) {
-    const top = KB_DOCS.slice(0, 6).map((d, i) => `${i + 1}. ${d.title}${d.date ? ` (${d.date})` : ''}\n   ${d.link}`).join('\n');
-    return `📢 BÀI VIẾT MỚI NHẤT TRÊN TANSƠ.AP.VN:\n${top}`;
-  }
-
-  // 7. Ca khúc Cùa Trong Tim (kèm lời bài hát đầy đủ nếu hỏi lời)
-  if (has(q, 'cùa trong tim', 'lời bài hát', 'ca khúc', 'bài hát')) {
-    const d = KB_DOCS.find(x => x.id === 'cua-trong-tim');
-    if (d) {
-      if (has(q, 'lời', 'lyrics', 'hát sao', 'ca từ') && d.lyrics) {
-        return `🎵 LỜI BÀI HÁT “CÙA TRONG TIM” (Sáng tác: Lê Thế Trường)\n\n${d.lyrics}\n\n🎬 Xem video: ${d.video || d.link}\n👉 Bài viết: ${d.link}`.slice(0, 1950);
-      }
-      return `🎵 ${d.title}\n${d.text}\n🎬 Xem video HD: ${d.video || d.link}\n👉 Nghe & đọc lời bài hát: ${d.link}\n(Mẹo: nhắn "lời bài hát Cùa Trong Tim" để tôi gửi toàn bộ lời!)`;
-    }
-  }
-
-  // 8. Cán bộ & Tổ chức thôn (theo chức danh hoặc theo tên người)
+  if (has(q, 'thời tiết', 'nhiệt độ', 'có mưa', 'dự báo', 'phun thuốc', 'phơi lúa')) return await getWeather();
+  if (has(q, 'xem góp ý', 'hòm thư')) return await getFeedbackSummary(q);
   const role = ROLE_KEYS.find(([ks]) => has(q, ...ks));
-  if (role && KB_ORG[role[1]] && (has(q, 'ai', 'số', 'điện thoại', 'sđt', 'liên hệ', 'zalo', 'gọi', 'tên', 'là') || q.length < 35)) {
-    return `👤 THÔNG TIN CÁN BỘ THÔN TÂN SỞ\n${fmtPerson(KB_ORG[role[1]])}\n👉 Xem đủ 13 chức danh: ${SITE}/#gioi-thieu`;
-  }
-  const byName = KB_ORG.find(r => r[2] && nq.includes(nv(r[2])));
-  if (byName && !has(q, 'xếp loại', 'biểu dương', 'xuất sắc')) {
-    const matches = KB_ORG.filter(r => r[2] && nv(r[2]) === nv(byName[2]));
-    return `👤 THÔNG TIN CÁN BỘ THÔN TÂN SỞ\n${matches.map(fmtPerson).join('\n')}\n👉 Tổ chức thôn: ${SITE}/#gioi-thieu`;
-  }
-  if (has(q, 'ban điều hành', 'tổ chức thôn', 'cán bộ thôn', 'danh bạ', 'số điện thoại thôn', 'liên hệ thôn', 'hotline')) {
-    return [
-      '📋 TỔ CHỨC & BAN ĐIỀU HÀNH THÔN TÂN SỞ:',
-      ...KB_ORG.filter(r => r[2]).map(fmtPerson),
-      `👉 Hỗ trợ trang web: 0905 455 233 · ${SITE}/#lien-he`,
-    ].join('\n').slice(0, 1950);
-  }
-
-  // 9. Số liệu tổng hợp thôn Tân Sở
-  if (has(q, 'số liệu thôn', 'dữ liệu thôn', 'thống kê thôn', 'thông tin chung thôn', 'giới thiệu thôn')) {
-    const lines = ['📊 SỐ LIỆU TỔNG HỢP THÔN TÂN SỞ (xã Cam Lộ, Quảng Trị):'];
-    for (const [grp, items] of KB_STATS) {
-      lines.push(`\n▸ ${grp}:`);
-      for (const [v, u, l] of items) lines.push(`  • ${l}: ${v} ${u}`);
-    }
-    lines.push(`\n👉 Xem đầy đủ: ${SITE}/#du-lieu-thon`);
-    return lines.join('\n').slice(0, 1950);
-  }
-  const st = !has(q, 'giá', 'hôm nay', 'cách trồng', 'cách trị', 'bệnh', 'kỹ thuật', 'mua bán') ? STAT_KEYS.find(([ks]) => has(q, ...ks)) : null;
-  if (st) {
-    return `📊 ${st[1][1]} của thôn Tân Sở: ${st[1][0]} (theo Danh mục thông tin thôn Tân Sở).\n👉 Xem tất cả số liệu: ${SITE}/#du-lieu-thon`;
-  }
-
-  // 10. Dấu mốc lịch sử
-  if (has(q, 'dấu mốc', 'lịch sử thôn', 'lịch sử thành tân sở', 'năm 1883', 'năm 1885')) {
-    return [
-      '🏛️ DẤU MỐC LỊCH SỬ THÀNH TÂN SỞ – THÔN TÂN SỞ:',
-      ...KB_TIMELINE.map(([y, t]) => `• ${y}: ${t}`),
-      `👉 Đọc thêm: ${SITE}/bai/thanh-tan-so/`,
-    ].join('\n');
-  }
-
-  // 11. Dịch vụ, góp ý, chỉ đường, cài app
-  if (has(q, 'gửi góp ý', 'cách góp ý', 'phản ánh ở đâu', 'kiến nghị')) {
-    return `📬 Bà con gửi ý kiến trực tuyến tại: ${SITE}/#gop-y\n(Hoặc gọi/nhắn Zalo Trưởng thôn Nguyễn Ngọc Thanh: 0906 556 123). Mọi góp ý gửi trên web sẽ tự động chuyển về Ban điều hành thôn xử lý.`;
-  }
-  if (has(q, 'dịch vụ công', 'thủ tục', 'hồ sơ', 'giấy tờ', 'khai sinh', 'cư trú', 'chứng thực', 'đất đai', 'sổ đỏ')) {
-    return '📄 Thủ tục hành chính bà con nộp trực tuyến tại Cổng Dịch vụ công quốc gia (https://dichvucong.gov.vn) hoặc trên ứng dụng VNeID; cần hướng dẫn trực tiếp xin liên hệ bộ phận một cửa UBND xã Cam Lộ.';
-  }
-  if (has(q, 'chỉ đường', 'bản đồ', 'đường đi', 'google maps', 'ở đâu')) {
-    return `📍 Vị trí Đền thờ vua Hàm Nghi – Di tích quốc gia Thành Tân Sở (thôn Tân Sở, xã Cam Lộ, Quảng Trị):\n${MAPS}`;
-  }
-  if (has(q, 'cài app', 'tải app', 'ứng dụng', 'bật thông báo')) {
-    return `🔔 Để cài app Thôn Tân Sở và nhận tin mới tự động: mở ${SITE}/ trên điện thoại → bấm biểu tượng quả chuông vàng góc trên cùng → làm theo hướng dẫn 2 bước (miễn phí, không cần tài khoản).`;
-  }
-
-  // 12. Tìm kiếm toàn văn trong bài viết web thôn Tân Sở (chỉ ưu tiên bài thôn khi thực sự hỏi về thôn/xứ Cùa hoặc không phải câu hỏi giá cả/kỹ thuật/tin ngoài mạng)
-  const wantWeb = has(q, 'giá', 'hôm nay', 'cách trồng', 'cách trị', 'bệnh', 'kỹ thuật', 'tin tức', 'thời sự', 'chính phủ', 'thủ tướng', 'quốc hội', 'trung ương', 'nghị định', 'nghị quyết', 'thông tư', 'luật', 'chính sách', 'vtv', 'nhân dân', 'xăng', 'vàng', 'bão', 'mưa lũ', 'bóng đá', 'xổ số', 'ở đâu', 'là gì', 'bao nhiêu tiền');
-  const aboutVillage = has(q, 'tân sở', 'hàm nghi', 'cần vương', 'xứ cùa', 'gà cùa', 'gà nấu ném', 'chè cổ thụ', 'giếng cổ', 'đường hoa', 'nước uống tân sở', 'cùa trong tim', 'cam lộ');
-  const found = searchDocs(q);
-  if (found && (!wantWeb || aboutVillage)) {
-    const { doc, bestPara } = found;
-    const out = [`📖 ${doc.title}`, doc.text];
-    if (bestPara && bestPara !== doc.text) out.push('\n' + bestPara.slice(0, 750) + (bestPara.length > 750 ? '…' : ''));
-    if (doc.facts?.length) {
-      const fs = doc.facts.filter(([, v]) => v).slice(0, 4).map(([k, v]) => `• ${k}: ${v}`).join('\n');
-      if (fs) out.push('\n' + fs);
-    }
-    out.push(`\n👉 Đọc đầy đủ bài viết: ${doc.link}`);
-    // Nếu câu hỏi vừa liên quan thôn vừa hỏi tin mới/giá cả trên mạng -> bổ sung thêm 2 tin Google News
-    if (wantWeb) {
-      const extra = (await searchBingNews(q)).concat(await searchGNews(q)).slice(0, 2);
-      if (extra.length) out.push('\n📰 Tin mới liên quan trên mạng:\n' + extra.map(x => `• ${x.title}${x.date ? ` (${x.date})` : ''}\n  ${x.link}`).join('\n'));
-    }
-    if (has(q, 'là ai', 'là gì')) {
-      const wk = await searchWiki(q);
-      if (wk) out.push(`\n📚 Bổ sung (Wikipedia – ${wk.title}):\n${wk.extract}\n🔗 ${wk.link}`);
-    }
-    return out.join('\n').slice(0, 1950);
-  }
-
-  // 13. Tìm kiếm trực tuyến toàn mạng (Google News VI + DuckDuckGo VN + Wikipedia VI, hoặc Gemini AI + Google Search nếu có GEMINI_API_KEY)
-  return await searchWebOnline(q, found?.doc || null);
+  if (role && KB_ORG[role[1]]) return `👤 ${fmtPerson(KB_ORG[role[1]])}\n👉 ${SITE}/#gioi-thieu`;
+  const webRes = await gatherWebContext(q);
+  if (webRes.ctx) return `🔎 Kết quả tìm thấy:\n${webRes.ctx}\n\n🔍 Xem thêm: https://www.google.com/search?q=${encodeURIComponent(q)}`.slice(0, 1950);
+  return `Mình đã nhận được tin nhắn của bạn, nhưng hệ thống AI đang tạm bận vài giây. Bạn gửi lại giúp mình sau một lát nhé!`;
 };
 
 const fn_zalo_bot = async (req) => {
@@ -1067,10 +958,20 @@ const fn_zalo_bot = async (req) => {
     const next = [{ id: chatId, label: chatName, type: chatType, sender: senderName, text: text.slice(0, 120), at: new Date().toISOString() }, ...seen.filter(x => x.id !== chatId)].slice(0, 30);
     await store.setJSON('seen', next);
 
-    // Trả lời thông minh từ toàn bộ dữ liệu web thôn Tân Sở
+    // Trả lời thông minh (AI-First + nhớ ngữ cảnh 6 lượt gần nhất + trạng thái đang nhập)
     if (token && text) {
-      const reply = await answerSmart(text, chatId, chatType, senderName);
+      await zcall(token, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
+      const memKey = 'mem/' + chatId.slice(0, 80);
+      const qClean = stripMention(text);
+      const isReset = /^(\/moi|\/reset|xoa tri nho|bat dau lai)$/i.test(nv(qClean));
+      const history = isReset ? [] : ((await store.get(memKey, { type: 'json' })) || []);
+      const reply = await answerSmart(text, chatId, chatType, senderName, history);
       await zcall(token, 'sendMessage', { chat_id: chatId, text: reply.slice(0, 1980) });
+      if (isReset) await store.setJSON(memKey, []);
+      else if (qClean && reply && !has(qClean, '/layid', 'chat_id')) {
+        const nextMem = [...history.slice(-5), { u: qClean.slice(0, 500), b: reply.slice(0, 700) }];
+        await store.setJSON(memKey, nextMem);
+      }
     }
     return json({ ok: true });
   }
