@@ -710,9 +710,39 @@ const safeSlice = (s, n) => {
   return Array.from(wf).slice(0, n).join('');
 };
 
+const askWorkersAI = async (sys, history, userMsg, meta) => {
+  const ai = (typeof __env !== 'undefined' ? __env?.AI : null);
+  if (!ai || typeof ai.run !== 'function') return '';
+  const messages = [{ role: 'system', content: sys }];
+  for (const turn of (history || []).slice(-6)) {
+    if (turn?.u && turn?.b && !String(turn.b).startsWith('🔎 Kết quả tìm thấy:')) {
+      messages.push({ role: 'user', content: safeSlice(turn.u, 500) });
+      messages.push({ role: 'assistant', content: safeSlice(turn.b, 700) });
+    }
+  }
+  messages.push({ role: 'user', content: safeSlice(userMsg, 2800) });
+  const cfModels = [
+    '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+    '@cf/google/gemma-3-12b-it',
+    '@cf/meta/llama-3.1-8b-instruct-fast',
+  ];
+  for (const m of cfModels) {
+    try {
+      const res = await ai.run(m, { messages, max_tokens: 900, temperature: 0.7 });
+      let txt = String(res?.response || res?.choices?.[0]?.message?.content || '').trim();
+      if (!txt) continue;
+      txt = txt.replace(/\*\*(.*?)\*\*/g, '$1').replace(/^#{1,4}\s+/gm, '').trim();
+      if (meta) { meta.model = 'cf:' + m; meta.finishReason = 'STOP'; }
+      return txt;
+    } catch (e) {
+      if (meta) { (meta.cfErrs ||= []).push(`${m}:${String(e?.message || e).slice(0, 80)}`); }
+    }
+  }
+  return '';
+};
+
 const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) => {
   const key = clean(process.env.GEMINI_API_KEY, 120);
-  if (!key) return '';
   const nowVn = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/');
   const sys = [
     `Bạn là một trợ lý trò chuyện thông minh, tinh tế, ấm áp và giàu sự thấu hiểu (hiển thị trên Zalo là Bot Thôn Tân Sở). Hôm nay là ngày ${nowVn}.`,
@@ -795,9 +825,11 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
   const tryOne = async (model, useSearch) => {
     let res = await callModel(model, useSearch, 384, true);
     if (res.text) return res.text;
+    if (errs.some(e => /User location is not supported/i.test(e))) return '';
     if (res.errStatus === 400) {
       res = await callModel(model, useSearch, null, true);
       if (res.text) return res.text;
+      if (errs.some(e => /User location is not supported/i.test(e))) return '';
       if (res.errStatus === 400 && contents.length > 1) {
         res = await callModel(model, useSearch, null, false);
         if (res.text) return res.text;
@@ -806,26 +838,32 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
     return '';
   };
 
-  if (pref) {
-    const ans = (await tryOne(pref, true)) || (await tryOne(pref, false));
-    if (ans) return ans;
+  if (key && !meta?.forceCfAi) {
+    if (pref) {
+      const ans = (await tryOne(pref, true)) || (await tryOne(pref, false));
+      if (ans) return ans;
+    }
+    const models = [
+      'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite-preview',
+      'gemini-4-hydrogen',
+      'gemini-3.5-flash',
+      'gemini-3-flash-preview',
+      'gemini-2.5-flash-lite',
+      'gemini-3.8-flash',
+      'gemma-4-31b-it',
+      'gemma-4-26b-a4b-it',
+    ];
+    for (const m of models) {
+      if (errs.some(e => /User location is not supported/i.test(e))) break;
+      const ans = await tryOne(m, false);
+      if (ans) return ans;
+    }
   }
-  const models = [
-    'gemini-3.5-flash-lite',
-    'gemini-3.1-flash-lite-preview',
-    'gemini-4-hydrogen',
-    'gemini-3.5-flash',
-    'gemini-3-flash-preview',
-    'gemini-2.5-flash-lite',
-    'gemini-3.8-flash',
-    'gemma-4-31b-it',
-    'gemma-4-26b-a4b-it',
-  ];
-  for (const m of models) {
-    const ans = await tryOne(m, false);
-    if (ans) return ans;
-  }
-  if (errs.some(e => /:429|:503|:500/.test(e))) {
+  const cfAns = await askWorkersAI(sys, history, userBlocks.join('\n\n'), meta);
+  if (cfAns) return cfAns;
+
+  if (key && !meta?.forceCfAi && !errs.some(e => /User location is not supported/i.test(e)) && errs.some(e => /:429|:503|:500/.test(e))) {
     await new Promise(r => setTimeout(r, 1500));
     for (const m of ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemma-4-31b-it']) {
       const ans = await tryOne(m, false);
@@ -916,7 +954,7 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
     has(q, 'giá', 'hôm nay', 'mới nhất', 'tin tức', 'thời sự', 'pháp lý', 'luật', 'nghị định', 'thông tư', 'thủ tục', 'bến thủy', 'quy định', 'cách', 'bệnh', 'kỹ thuật', 'là ai', 'là gì', 'ở đâu', 'bao nhiêu', '2026', '2025', 'vàng', 'xăng', 'bóng đá', 'xổ số')
   );
 
-  if (process.env.GEMINI_API_KEY) {
+  if (process.env.GEMINI_API_KEY || (typeof __env !== 'undefined' && __env?.AI)) {
     const tasks = [
       needWeather ? getWeather() : Promise.resolve(''),
       needFeedback ? getFeedbackSummary(q) : Promise.resolve(''),
@@ -965,7 +1003,7 @@ const fn_zalo_bot = async (req, context) => {
   if (req.method === 'GET') {
     const askQ = url.searchParams.get('ask');
     if (askQ) {
-      const meta = {};
+      const meta = { forceCfAi: !!url.searchParams.get('cfai') };
       const reply = await answerSmart(askQ, 'test', 'PRIVATE', '', [], meta);
       return json(url.searchParams.get('debug') ? { q: askQ, reply, meta } : { q: askQ, reply });
     }
@@ -988,7 +1026,7 @@ const fn_zalo_bot = async (req, context) => {
       if (me.ok) bot = me.data.result || me.data;
       if (wh.ok) webhook = wh.data.result || wh.data;
     }
-    return json({ hasToken: !!token, bot, webhook, targets, seen, lastAiErr, envIds, docsCount: KB_DOCS.length, webhookUrl: SITE + '/.netlify/functions/zalo-bot' });
+    return json({ hasToken: !!token, hasAI: !!(typeof __env !== 'undefined' && __env?.AI), bot, webhook, targets, seen, lastAiErr, envIds, docsCount: KB_DOCS.length, webhookUrl: SITE + '/.netlify/functions/zalo-bot' });
   }
 
   if (req.method === 'POST') {
