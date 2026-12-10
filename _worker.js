@@ -704,7 +704,7 @@ const buildVillageSummary = () => {
   ].filter(Boolean).join('\n');
 };
 
-const askGeminiHuman = async (q, history, extraCtx, senderName, chatType) => {
+const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) => {
   const key = clean(process.env.GEMINI_API_KEY, 120);
   if (!key) return '';
   const nowVn = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/');
@@ -713,9 +713,9 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType) => {
     'NGUYÊN TẮC ỨNG XỬ QUAN TRỌNG NHẤT:',
     '1. Đọc thật kỹ cảm xúc, ngữ cảnh và ý định thực sự của người nhắn trước khi trả lời. Trả lời tự nhiên, có cảm xúc, sâu sắc như một người bạn/đồng nghiệp đáng tin cậy đang trò chuyện thật trên Zalo.',
     '2. Khi người dùng tâm sự, mệt mỏi, bức xúc, bị sếp mắng, cần an ủi hoặc nói chuyện công việc/đời sống cá nhân: hãy lắng nghe, đồng cảm chân thành, an ủi đúng trọng tâm và gợi mở hướng tháo gỡ thực tế nếu phù hợp. TUYỆT ĐỐI KHÔNG mở đầu máy móc kiểu "Chào bà con, em là Trợ lý AI...", và TUYỆT ĐỐI KHÔNG tự tiện nhắc chuyện thôn Tân Sở hay số điện thoại Trưởng thôn khi câu chuyện không liên quan tới thôn.',
-    '3. Khi người dùng hỏi kiến thức, công việc, pháp lý, nông nghiệp, giá cả, tin tức hoặc nhờ soạn thảo: trả lời rõ ràng, có chiều sâu, sát thực tế Việt Nam; tận dụng dữ liệu tìm kiếm trực tuyến mới nhất đính kèm (nếu có) và giữ lại 1–2 nguồn đáng tin cậy khi cần.',
+    '3. Khi người dùng hỏi kiến thức, công việc, pháp lý, nông nghiệp, giá cả, tin tức hoặc nhờ soạn thảo: trả lời rõ ràng, đầy đủ ý, có chiều sâu, sát thực tế Việt Nam; tận dụng dữ liệu tìm kiếm trực tuyến mới nhất đính kèm (nếu có) và giữ lại 1–2 nguồn đáng tin cậy khi cần.',
     '4. Khi người dùng hỏi về thôn Tân Sở (xã Cam Lộ, Quảng Trị), cán bộ thôn, số liệu, 09 đảng viên HTXSNV 2026, bài viết, ca khúc Cùa Trong Tim, thời tiết Cam Lộ hay hòm thư góp ý: dùng CHÍNH XÁC tuyệt đối dữ liệu thôn đính kèm và kèm đường link https://www.tanso.ap.vn/... tương ứng.',
-    '5. Hình thức tin nhắn Zalo: gọn gàng, dễ đọc (dưới 1500 ký tự), KHÔNG dùng ký tự markdown ** hay ###; chỉ dùng xuống dòng, gạch đầu dòng (•) và biểu tượng vừa phải.',
+    '5. Hình thức tin nhắn Zalo: viết trọn vẹn, tự nhiên, gọn gàng, dễ đọc (khoảng 3–6 đoạn vừa phải, dưới 1400 ký tự), KHÔNG dùng ký tự markdown ** hay ###; chỉ dùng xuống dòng, gạch đầu dòng (•) và biểu tượng vừa phải.',
     '',
     '=== DỮ LIỆU THAM KHẢO THÔN TÂN SỞ (CHỈ DÙNG KHI NGƯỜI DÙNG HỎI LIÊN QUAN) ===',
     buildVillageSummary(),
@@ -733,35 +733,50 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType) => {
   contents.push({ role: 'user', parts: [{ text: userBlocks.join('\n\n') }] });
 
   const pref = clean(process.env.GEMINI_MODEL, 60);
-  const callModel = async (model, useSearch) => {
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 14000);
+  const callModel = async (model, useSearch, thinkBudget) => {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 16000);
     try {
+      const genCfg = { maxOutputTokens: 4096, temperature: 0.65 };
+      if (typeof thinkBudget === 'number') genCfg.thinkingConfig = { thinkingBudget: thinkBudget };
       const payload = {
         systemInstruction: { parts: [{ text: sys }] },
         contents,
-        generationConfig: { maxOutputTokens: 900, temperature: 0.65 },
+        generationConfig: genCfg,
       };
       if (useSearch) payload.tools = [{ google_search: {} }];
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
         method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
-      if (!r.ok) return '';
+      if (!r.ok) return { errStatus: r.status };
       const d = await r.json();
-      let txt = (d?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
-      if (!txt) return '';
+      const cand = d?.candidates?.[0];
+      let txt = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+      if (!txt) return { errStatus: 204 };
       txt = txt.replace(/\*\*(.*?)\*\*/g, '$1').replace(/^#{1,4}\s+/gm, '').trim();
-      const chunks = d?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+      const chunks = cand?.groundingMetadata?.groundingChunks || [];
       const srcs = chunks.map(c => c.web).filter(w => w?.uri && w?.title).filter((w, i, a) => a.findIndex(x => x.uri === w.uri) === i).slice(0, 3);
-      return txt + (srcs.length ? '\n\n🔗 Nguồn tham khảo:\n' + srcs.map(s => `• ${s.title}: ${s.uri}`).join('\n') : '');
-    } catch (e) { return ''; } finally { clearTimeout(tm); }
+      const out = txt + (srcs.length ? '\n\n🔗 Nguồn tham khảo:\n' + srcs.map(s => `• ${s.title}: ${s.uri}`).join('\n') : '');
+      if (meta) { meta.model = model; meta.finishReason = cand?.finishReason || ''; }
+      return { text: out };
+    } catch (e) { return { errStatus: 0 }; } finally { clearTimeout(tm); }
+  };
+
+  const tryOne = async (model, useSearch) => {
+    let res = await callModel(model, useSearch, 384);
+    if (res.text) return res.text;
+    if (res.errStatus === 400) {
+      res = await callModel(model, useSearch, null);
+      if (res.text) return res.text;
+    }
+    return '';
   };
 
   if (pref) {
-    const ans = (await callModel(pref, true)) || (await callModel(pref, false));
+    const ans = (await tryOne(pref, true)) || (await tryOne(pref, false));
     if (ans) return ans;
   }
   for (const m of ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']) {
-    const ans = await callModel(m, false);
+    const ans = await tryOne(m, false);
     if (ans) return ans;
   }
   return '';
@@ -807,7 +822,7 @@ const searchDocs = (q) => {
   return { doc: best, sc: bestSc, bestPara: topPara && topPara.s > 0 ? topPara.p : (paras[0] || '') };
 };
 
-const answerSmart = async (rawText, chatId, chatType, senderName, history = []) => {
+const answerSmart = async (rawText, chatId, chatType, senderName, history = [], meta = null) => {
   const q = stripMention(rawText);
   const nq = nv(q);
 
@@ -861,7 +876,7 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = []) 
     }
     if (webRes?.ctx) ctxBlocks.push(webRes.ctx);
 
-    const ai = await askGeminiHuman(q, history, ctxBlocks.join('\n\n'), senderName, chatType);
+    const ai = await askGeminiHuman(q, history, ctxBlocks.join('\n\n'), senderName, chatType, meta);
     if (ai) return ai.slice(0, 1950);
   }
 
@@ -874,7 +889,7 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = []) 
   return `Mình đã nhận được tin nhắn của bạn, nhưng hệ thống AI đang tạm bận vài giây. Bạn gửi lại giúp mình sau một lát nhé!`;
 };
 
-const fn_zalo_bot = async (req) => {
+const fn_zalo_bot = async (req, context) => {
   const token = clean(process.env.ZALO_BOT_TOKEN, 160);
   const store = getStore({ name: 'zalo-bot', consistency: 'strong' });
   const url = new URL(req.url);
@@ -883,8 +898,9 @@ const fn_zalo_bot = async (req) => {
   if (req.method === 'GET') {
     const askQ = url.searchParams.get('ask');
     if (askQ) {
-      const reply = await answerSmart(askQ, 'test', 'PRIVATE', '');
-      return json({ q: askQ, reply });
+      const meta = {};
+      const reply = await answerSmart(askQ, 'test', 'PRIVATE', '', [], meta);
+      return json(url.searchParams.get('debug') ? { q: askQ, reply, meta } : { q: askQ, reply });
     }
     if (!isAdmin(req)) return json({ error: 'Sai mã quản trị' }, 401);
     const targets = (await store.get('targets', { type: 'json' })) || [];
@@ -958,20 +974,24 @@ const fn_zalo_bot = async (req) => {
     const next = [{ id: chatId, label: chatName, type: chatType, sender: senderName, text: text.slice(0, 120), at: new Date().toISOString() }, ...seen.filter(x => x.id !== chatId)].slice(0, 30);
     await store.setJSON('seen', next);
 
-    // Trả lời thông minh (AI-First + nhớ ngữ cảnh 6 lượt gần nhất + trạng thái đang nhập)
+    // Trả lời thông minh (AI-First + nhớ ngữ cảnh 6 lượt gần nhất + trạng thái đang nhập + chạy nền waitUntil tránh Zalo timeout)
     if (token && text) {
-      await zcall(token, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
-      const memKey = 'mem/' + chatId.slice(0, 80);
-      const qClean = stripMention(text);
-      const isReset = /^(\/moi|\/reset|xoa tri nho|bat dau lai)$/i.test(nv(qClean));
-      const history = isReset ? [] : ((await store.get(memKey, { type: 'json' })) || []);
-      const reply = await answerSmart(text, chatId, chatType, senderName, history);
-      await zcall(token, 'sendMessage', { chat_id: chatId, text: reply.slice(0, 1980) });
-      if (isReset) await store.setJSON(memKey, []);
-      else if (qClean && reply && !has(qClean, '/layid', 'chat_id')) {
-        const nextMem = [...history.slice(-5), { u: qClean.slice(0, 500), b: reply.slice(0, 700) }];
-        await store.setJSON(memKey, nextMem);
-      }
+      const work = (async () => {
+        await zcall(token, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
+        const memKey = 'mem/' + chatId.slice(0, 80);
+        const qClean = stripMention(text);
+        const isReset = /^(\/moi|\/reset|xoa tri nho|bat dau lai)$/i.test(nv(qClean));
+        const history = isReset ? [] : ((await store.get(memKey, { type: 'json' })) || []);
+        const reply = await answerSmart(text, chatId, chatType, senderName, history);
+        await zcall(token, 'sendMessage', { chat_id: chatId, text: reply.slice(0, 1980) });
+        if (isReset) await store.setJSON(memKey, []);
+        else if (qClean && reply && !has(qClean, '/layid', 'chat_id')) {
+          const nextMem = [...history.slice(-5), { u: qClean.slice(0, 500), b: reply.slice(0, 700) }];
+          await store.setJSON(memKey, nextMem);
+        }
+      })();
+      if (context?.waitUntil) context.waitUntil(work);
+      else await work;
     }
     return json({ ok: true });
   }
@@ -993,7 +1013,7 @@ export default {
     __env = env;
     try {
       if (env.DB) await __init(env.DB);
-      return await h(request, { ip: request.headers.get('CF-Connecting-IP') || '' });
+      return await h(request, { ip: request.headers.get('CF-Connecting-IP') || '', waitUntil: p => ctx.waitUntil(p) });
     } catch (e) {
       return new Response(JSON.stringify({ error: 'Lỗi máy chủ: ' + (e && e.message || e) }), { status: 500, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
     }
