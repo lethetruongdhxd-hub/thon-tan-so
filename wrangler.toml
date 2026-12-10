@@ -8,3 +8,7 @@ compatibility_date = "2025-01-01"
 binding = "DB"
 database_name = "thontanso-db"
 database_id = "9a2ab20a-9d79-4804-a70e-758b39c06b06"
+
+# Trí tuệ nhân tạo miễn phí Cloudflare Workers AI (dự phòng khi Zalo qua POP Hồng Kông)
+[ai]
+binding = "AI"
