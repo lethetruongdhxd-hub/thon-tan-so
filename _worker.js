@@ -775,11 +775,19 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
     const ans = (await tryOne(pref, true)) || (await tryOne(pref, false));
     if (ans) return ans;
   }
-  for (const m of ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']) {
+  for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest']) {
     const ans = await tryOne(m, false);
     if (ans) return ans;
   }
   return '';
+};
+
+const trimNice = (s, max = 1900) => {
+  const txt = String(s || '').trim();
+  if (txt.length <= max) return txt;
+  const cut = txt.slice(0, max);
+  const p = Math.max(cut.lastIndexOf('\n\n'), cut.lastIndexOf('\n'), cut.lastIndexOf('. '));
+  return (p > max * 0.6 ? cut.slice(0, p + (cut[p] === '.' ? 1 : 0)) : cut).trim();
 };
 
 const gatherWebContext = async (q) => {
@@ -877,7 +885,7 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
     if (webRes?.ctx) ctxBlocks.push(webRes.ctx);
 
     const ai = await askGeminiHuman(q, history, ctxBlocks.join('\n\n'), senderName, chatType, meta);
-    if (ai) return ai.slice(0, 1950);
+    if (ai) return trimNice(ai, 1900);
   }
 
   if (has(q, 'thời tiết', 'nhiệt độ', 'có mưa', 'dự báo', 'phun thuốc', 'phơi lúa')) return await getWeather();
