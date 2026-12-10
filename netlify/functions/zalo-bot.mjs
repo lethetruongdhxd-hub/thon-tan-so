@@ -305,8 +305,8 @@ const askWorkersAI = async (sys, history, userMsg, meta) => {
   }
   messages.push({ role: 'user', content: safeSlice(userMsg, 2800) });
   const cfModels = [
-    '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
     '@cf/google/gemma-3-12b-it',
+    '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
     '@cf/meta/llama-3.1-8b-instruct-fast',
   ];
   for (const m of cfModels) {
