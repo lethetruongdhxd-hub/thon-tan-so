@@ -604,7 +604,7 @@ const getFeedbackSummary = async (q) => {
   }
 };
 
-const fetchTxt = async (u, ua, ms = 5500) => {
+const fetchTxt = async (u, ua, ms = 3500) => {
   const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms);
   try {
     const r = await fetch(u, { signal: ctl.signal, headers: { 'User-Agent': ua, 'Accept-Language': 'vi-VN,vi;q=0.9' } });
@@ -731,7 +731,7 @@ const askGeminiOnline = async (q, localHint, webContext = '') => {
     return '';
   }
   if (!webContext) return '';
-  const modelsNoTool = [...new Set([pref, 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest'].filter(Boolean))];
+  const modelsNoTool = [...new Set([pref, 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-flash-latest'].filter(Boolean))];
   for (const m of modelsNoTool) {
     const ans = await callModel(m, false);
     if (ans) return ans;
@@ -847,11 +847,11 @@ const answerSmart = async (rawText, chatId, chatType, senderName) => {
     return await searchWebOnline(subQ, localHit?.doc || null);
   }
 
-  // 2c. Các yêu cầu soạn thảo / viết bài / tư vấn tổng hợp -> chuyển thẳng cho Gemini AI
-  if (process.env.GEMINI_API_KEY && has(q, 'viết giúp', 'soạn giúp', 'soạn thảo', 'tóm tắt', 'giải thích', 'tư vấn', 'phân tích', 'so sánh', 'dịch sang', 'gợi ý')) {
+  // 2c. Các yêu cầu soạn thảo / viết bài / mời họp / tư vấn / sáng tạo -> gọi thẳng Gemini AI (~2 giây, không đi vòng tìm web)
+  if (process.env.GEMINI_API_KEY && has(q, 'soạn', 'viết', 'mời họp', 'lập kế hoạch', 'tóm tắt', 'giải thích', 'tư vấn', 'phân tích', 'so sánh', 'dịch sang', 'gợi ý', 'làm thơ', 'chúc mừng', 'diễn văn', 'bài phát biểu', 'status', 'bài đăng')) {
     const localHit = searchDocs(q);
     const localCtx = localHit ? `${localHit.doc.title}: ${localHit.doc.text} ${localHit.bestPara || ''}` : '';
-    const ai = (await askGeminiOnline(q, localCtx)) || (await askGeminiOnline(q, localCtx, 'Trả lời trực tiếp bằng kiến thức và bối cảnh thôn Tân Sở ở trên.'));
+    const ai = (await askGeminiOnline(q, localCtx)) || (await askGeminiOnline(q, localCtx, 'Trả lời trực tiếp, đầy đủ, đúng yêu cầu của người dùng theo bối cảnh thôn Tân Sở.'));
     if (ai) return ai.slice(0, 1950);
   }
 
