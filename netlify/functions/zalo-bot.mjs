@@ -549,6 +549,24 @@ export default async (req) => {
 
   // 1. Admin GET: kiểm tra trạng thái Bot, danh sách đích nhận, danh sách vừa nhắn, hoặc test hỏi nhanh (?ask=...)
   if (req.method === 'GET') {
+    if (url.searchParams.get('diag') === '1') {
+      if (!isAdmin(req)) return json({ error: 'Sai mã quản trị' }, 401);
+      const gk = clean(process.env.GEMINI_API_KEY, 120);
+      if (!gk) return json({ hasKey: false });
+      const lr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(gk)}`);
+      const ld = await lr.json().catch(() => ({}));
+      const names = (ld.models || []).map(m => m.name).filter(n => /gemini/i.test(n)).slice(0, 40);
+      const tries = [];
+      for (const m of ['gemini-4-hydrogen', 'gemini-2.5-flash', 'gemini-2.0-flash']) {
+        const tr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(gk)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Chào bạn, trả lời ngắn 1 câu.' }] }], tools: [{ google_search: {} }] }),
+        });
+        const td = await tr.json().catch(() => ({}));
+        tries.push({ model: m, status: tr.status, err: td?.error?.message || '', ok: tr.ok, sample: (td?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').slice(0, 120) });
+      }
+      return json({ hasKey: true, listStatus: lr.status, models: names, tries });
+    }
     const askQ = url.searchParams.get('ask');
     if (askQ) {
       const reply = await answerSmart(askQ, 'test', 'PRIVATE', '');
