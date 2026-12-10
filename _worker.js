@@ -620,16 +620,34 @@ const decHtml = s => String(s || '')
   .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
   .replace(/\s+/g, ' ').trim();
 
+const searchBingNews = async (q) => {
+  const xml = await fetchTxt(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&mkt=vi-VN&setlang=vi`, 'ThonTanSoBot/1.0 (https://www.tanso.ap.vn)');
+  if (!xml) return [];
+  const tag = (it, t) => { const m = it.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, 'i')); return m ? m[1] : ''; };
+  const out = [];
+  for (const m of xml.matchAll(/<item[\s>][\s\S]*?<\/item>/gi)) {
+    const it = m[0], title = decHtml(tag(it, 'title')), desc = decHtml(tag(it, 'description')).slice(0, 170);
+    let link = decHtml(tag(it, 'link'));
+    const um = link.match(/[?&]url=([^&]+)/);
+    if (um) { try { link = decodeURIComponent(um[1]); } catch (e) {} }
+    const pub = decHtml(tag(it, 'pubDate'));
+    const d = pub ? (() => { const dt = new Date(pub); return isNaN(dt) ? '' : `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`; })() : '';
+    if (title && /^https?:\/\//.test(link)) out.push({ title, desc, link, date: d });
+    if (out.length >= 5) break;
+  }
+  return out;
+};
+
 const searchGNews = async (q) => {
-  const xml = await fetchTxt(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=vi&gl=VN&ceid=VN:vi`, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36');
+  const xml = await fetchTxt(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=vi&gl=VN&ceid=VN:vi`, 'curl/8.0');
   if (!xml) return [];
   const tag = (it, t) => { const m = it.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, 'i')); return m ? m[1] : ''; };
   const out = [];
   for (const m of xml.matchAll(/<item[\s>][\s\S]*?<\/item>/gi)) {
     const it = m[0], title = decHtml(tag(it, 'title')), link = decHtml(tag(it, 'link')), pub = decHtml(tag(it, 'pubDate'));
     const d = pub ? (() => { const dt = new Date(pub); return isNaN(dt) ? '' : `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`; })() : '';
-    if (title && /^https?:\/\//.test(link)) out.push({ title, link, date: d });
-    if (out.length >= 4) break;
+    if (title && /^https?:\/\//.test(link)) out.push({ title, desc: '', link, date: d });
+    if (out.length >= 5) break;
   }
   return out;
 };
@@ -706,11 +724,13 @@ const searchWebOnline = async (q, localDoc) => {
   if (ai) return ai.slice(0, 1950);
 
   const isNewsLike = has(q, 'hôm nay', 'mới nhất', 'giá', 'tin tức', 'thời sự', '2026', '2025', 'chính sách', 'nghị định', 'bão', 'mưa lũ', 'bóng đá', 'xổ số');
-  const [gnews, ddg, wiki] = await Promise.all([
+  const [bnews, gnews, ddg, wiki] = await Promise.all([
+    searchBingNews(q),
     searchGNews(q),
     searchDDG(q),
     isNewsLike ? Promise.resolve(null) : searchWiki(q),
   ]);
+  const news = bnews.length ? bnews : gnews;
 
   const parts = [`🔎 KẾT QUẢ TÌM KIẾM TRÊN MẠNG: “${q}”`];
   if (wiki) {
@@ -722,15 +742,10 @@ const searchWebOnline = async (q, localDoc) => {
       parts.push(`${i + 1}. ${x.title}${x.snip ? '\n   ' + x.snip : ''}\n   ${x.link}`);
     }
   }
-  if (gnews.length && (isNewsLike || !ddg.length)) {
-    parts.push('\n📰 Tin tức mới từ Google News:');
-    for (const [i, x] of gnews.slice(0, 4).entries()) {
-      parts.push(`${i + 1}. ${x.title}${x.date ? ` (${x.date})` : ''}\n   ${x.link}`);
-    }
-  } else if (gnews.length && parts.length < 4) {
-    parts.push('\n📰 Tin liên quan (Google News):');
-    for (const [i, x] of gnews.slice(0, 2).entries()) {
-      parts.push(`• ${x.title}${x.date ? ` (${x.date})` : ''}\n  ${x.link}`);
+  if (news.length) {
+    parts.push('\n📰 Tin mới liên quan trên mạng:');
+    for (const [i, x] of news.slice(0, wiki || ddg.length ? 3 : 5).entries()) {
+      parts.push(`${i + 1}. ${x.title}${x.date ? ` (${x.date})` : ''}${x.desc && !ddg.length ? '\n   ' + x.desc : ''}\n   ${x.link}`);
     }
   }
   if (localDoc) {
@@ -918,8 +933,12 @@ const answerSmart = async (rawText, chatId, chatType, senderName) => {
     out.push(`\n👉 Đọc đầy đủ bài viết: ${doc.link}`);
     // Nếu câu hỏi vừa liên quan thôn vừa hỏi tin mới/giá cả trên mạng -> bổ sung thêm 2 tin Google News
     if (wantWeb) {
-      const extra = await searchGNews(q);
-      if (extra.length) out.push('\n📰 Tin mới liên quan trên mạng:\n' + extra.slice(0, 2).map(x => `• ${x.title}${x.date ? ` (${x.date})` : ''}\n  ${x.link}`).join('\n'));
+      const extra = (await searchBingNews(q)).concat(await searchGNews(q)).slice(0, 2);
+      if (extra.length) out.push('\n📰 Tin mới liên quan trên mạng:\n' + extra.map(x => `• ${x.title}${x.date ? ` (${x.date})` : ''}\n  ${x.link}`).join('\n'));
+    }
+    if (has(q, 'là ai', 'là gì')) {
+      const wk = await searchWiki(q);
+      if (wk) out.push(`\n📚 Bổ sung (Wikipedia – ${wk.title}):\n${wk.extract}\n🔗 ${wk.link}`);
     }
     return out.join('\n').slice(0, 1950);
   }
