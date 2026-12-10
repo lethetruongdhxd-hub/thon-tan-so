@@ -723,8 +723,10 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
 
   const contents = [];
   for (const turn of (history || []).slice(-6)) {
-    if (turn?.u) contents.push({ role: 'user', parts: [{ text: turn.u }] });
-    if (turn?.b) contents.push({ role: 'model', parts: [{ text: turn.b }] });
+    if (turn?.u && turn?.b && !String(turn.b).startsWith('🔎 Kết quả tìm thấy:')) {
+      contents.push({ role: 'user', parts: [{ text: turn.u }] });
+      contents.push({ role: 'model', parts: [{ text: turn.b }] });
+    }
   }
   const userBlocks = [];
   if (senderName) userBlocks.push(`[Người nhắn: ${senderName}${chatType === 'GROUP' ? ' (trong nhóm Zalo)' : ' (chat riêng)'}]`);
@@ -732,33 +734,41 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
   userBlocks.push(q);
   contents.push({ role: 'user', parts: [{ text: userBlocks.join('\n\n') }] });
 
+  const safetySettings = [
+    { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_ONLY_HIGH' },
+    { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+    { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_ONLY_HIGH' },
+    { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_ONLY_HIGH' },
+  ];
+  const errs = [];
   const pref = clean(process.env.GEMINI_MODEL, 60);
   const callModel = async (model, useSearch, thinkBudget) => {
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 16000);
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 14000);
     try {
       const genCfg = { maxOutputTokens: 4096, temperature: 0.65 };
       if (typeof thinkBudget === 'number') genCfg.thinkingConfig = { thinkingBudget: thinkBudget };
       const payload = {
         systemInstruction: { parts: [{ text: sys }] },
         contents,
+        safetySettings,
         generationConfig: genCfg,
       };
       if (useSearch) payload.tools = [{ google_search: {} }];
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
         method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
-      if (!r.ok) return { errStatus: r.status };
+      if (!r.ok) { errs.push(`${model}:${r.status}`); return { errStatus: r.status }; }
       const d = await r.json();
       const cand = d?.candidates?.[0];
       let txt = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
-      if (!txt) return { errStatus: 204 };
+      if (!txt) { errs.push(`${model}:empty(${cand?.finishReason || d?.promptFeedback?.blockReason || 'none'})`); return { errStatus: 204 }; }
       txt = txt.replace(/\*\*(.*?)\*\*/g, '$1').replace(/^#{1,4}\s+/gm, '').trim();
       const chunks = cand?.groundingMetadata?.groundingChunks || [];
       const srcs = chunks.map(c => c.web).filter(w => w?.uri && w?.title).filter((w, i, a) => a.findIndex(x => x.uri === w.uri) === i).slice(0, 3);
       const out = txt + (srcs.length ? '\n\n🔗 Nguồn tham khảo:\n' + srcs.map(s => `• ${s.title}: ${s.uri}`).join('\n') : '');
       if (meta) { meta.model = model; meta.finishReason = cand?.finishReason || ''; }
       return { text: out };
-    } catch (e) { return { errStatus: 0 }; } finally { clearTimeout(tm); }
+    } catch (e) { errs.push(`${model}:timeout`); return { errStatus: 0 }; } finally { clearTimeout(tm); }
   };
 
   const tryOne = async (model, useSearch) => {
@@ -775,10 +785,19 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
     const ans = (await tryOne(pref, true)) || (await tryOne(pref, false));
     if (ans) return ans;
   }
-  for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest']) {
+  const models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash'];
+  for (const m of models) {
     const ans = await tryOne(m, false);
     if (ans) return ans;
   }
+  if (errs.some(e => /:429|:503|:500/.test(e))) {
+    await new Promise(r => setTimeout(r, 1500));
+    for (const m of ['gemini-3.5-flash-lite', 'gemini-3.5-flash']) {
+      const ans = await tryOne(m, false);
+      if (ans) return ans;
+    }
+  }
+  if (meta) meta.errs = errs;
   return '';
 };
 
@@ -852,17 +871,17 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
     if (d?.lyrics) return `🎵 LỜI BÀI HÁT “CÙA TRONG TIM” (Sáng tác: Lê Thế Trường)\n\n${d.lyrics}\n\n🎬 Xem video: ${d.video || d.link}\n👉 Bài viết: ${d.link}`.slice(0, 1950);
   }
 
-  if (process.env.GEMINI_API_KEY) {
-    const cleanQ = q.replace(/^(?:google|tìm trên mạng|tim tren mang|tìm kiếm|tim kiem|search)\s*[:,-]?\s*/i, '').trim() || q;
-    const aboutVillage = has(q, 'tân sở', 'hàm nghi', 'cần vương', 'xứ cùa', 'vùng cùa', 'gà cùa', 'gà nấu ném', 'chè cổ thụ', 'giếng cổ', 'đường hoa', 'nước uống tân sở', 'cùa trong tim', 'cam lộ', 'trưởng thôn', 'bí thư', 'ban điều hành', 'đảng viên', 'xếp loại', 'biểu dương', 'hòm thư', 'góp ý', 'tanso');
-    const needWeather = has(q, 'thời tiết', 'nhiệt độ', 'có mưa', 'dự báo', 'phun thuốc', 'phơi lúa', 'phơi nông sản', 'trời nắng', 'trời mưa');
-    const needFeedback = has(q, 'xem góp ý', 'hòm thư', 'tình trạng góp ý', 'có bao nhiêu góp ý', 'góp ý mới');
-    const isEmotionalOnly = has(q, 'an ủi', 'buồn quá', 'mệt quá', 'chán quá', 'stress', 'tâm sự', 'động viên', 'khóc') && !has(q, 'giá', 'hôm nay', 'tìm', 'google', 'tin tức', 'luật', 'nghị định', 'thủ tục');
-    const needWeb = !isEmotionalOnly && (
-      /^(?:google|tìm|tim|search|tra cứu)/i.test(q) ||
-      has(q, 'giá', 'hôm nay', 'mới nhất', 'tin tức', 'thời sự', 'pháp lý', 'luật', 'nghị định', 'thông tư', 'thủ tục', 'bến thủy', 'quy định', 'cách', 'bệnh', 'kỹ thuật', 'là ai', 'là gì', 'ở đâu', 'bao nhiêu', '2026', '2025', 'vàng', 'xăng', 'bóng đá', 'xổ số')
-    );
+  const cleanQ = q.replace(/^(?:google|tìm trên mạng|tim tren mang|tìm kiếm|tim kiem|search)\s*[:,-]?\s*/i, '').trim() || q;
+  const aboutVillage = has(q, 'tân sở', 'hàm nghi', 'cần vương', 'xứ cùa', 'vùng cùa', 'gà cùa', 'gà nấu ném', 'chè cổ thụ', 'giếng cổ', 'đường hoa', 'nước uống tân sở', 'cùa trong tim', 'cam lộ', 'trưởng thôn', 'bí thư', 'ban điều hành', 'đảng viên', 'xếp loại', 'biểu dương', 'hòm thư', 'góp ý', 'tanso');
+  const needWeather = has(q, 'thời tiết', 'nhiệt độ', 'có mưa', 'dự báo', 'phun thuốc', 'phơi lúa', 'phơi nông sản', 'trời nắng', 'trời mưa');
+  const needFeedback = has(q, 'xem góp ý', 'hòm thư', 'tình trạng góp ý', 'có bao nhiêu góp ý', 'góp ý mới');
+  const isEmotionalOnly = has(q, 'an ủi', 'buồn quá', 'mệt quá', 'chán quá', 'stress', 'tâm sự', 'động viên', 'khóc', 'huhu', 'cười điên') && !has(q, 'giá', 'hôm nay', 'tìm', 'google', 'tin tức', 'luật', 'nghị định', 'thủ tục');
+  const needWeb = !isEmotionalOnly && (
+    /^(?:google|tìm|tim|search|tra cứu)/i.test(q) ||
+    has(q, 'giá', 'hôm nay', 'mới nhất', 'tin tức', 'thời sự', 'pháp lý', 'luật', 'nghị định', 'thông tư', 'thủ tục', 'bến thủy', 'quy định', 'cách', 'bệnh', 'kỹ thuật', 'là ai', 'là gì', 'ở đâu', 'bao nhiêu', '2026', '2025', 'vàng', 'xăng', 'bóng đá', 'xổ số')
+  );
 
+  if (process.env.GEMINI_API_KEY) {
     const tasks = [
       needWeather ? getWeather() : Promise.resolve(''),
       needFeedback ? getFeedbackSummary(q) : Promise.resolve(''),
@@ -888,13 +907,18 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
     if (ai) return trimNice(ai, 1900);
   }
 
-  if (has(q, 'thời tiết', 'nhiệt độ', 'có mưa', 'dự báo', 'phun thuốc', 'phơi lúa')) return await getWeather();
-  if (has(q, 'xem góp ý', 'hòm thư')) return await getFeedbackSummary(q);
-  const role = ROLE_KEYS.find(([ks]) => has(q, ...ks));
-  if (role && KB_ORG[role[1]]) return `👤 ${fmtPerson(KB_ORG[role[1]])}\n👉 ${SITE}/#gioi-thieu`;
-  const webRes = await gatherWebContext(q);
-  if (webRes.ctx) return `🔎 Kết quả tìm thấy:\n${webRes.ctx}\n\n🔍 Xem thêm: https://www.google.com/search?q=${encodeURIComponent(q)}`.slice(0, 1950);
-  return `Mình đã nhận được tin nhắn của bạn, nhưng hệ thống AI đang tạm bận vài giây. Bạn gửi lại giúp mình sau một lát nhé!`;
+  if (meta) meta.fallback = true;
+  if (needWeather) return await getWeather();
+  if (needFeedback) return await getFeedbackSummary(q);
+  if (aboutVillage) {
+    const role = ROLE_KEYS.find(([ks]) => has(q, ...ks));
+    if (role && KB_ORG[role[1]]) return `👤 ${fmtPerson(KB_ORG[role[1]])}\n👉 ${SITE}/#gioi-thieu`;
+  }
+  if (needWeb) {
+    const webRes = await gatherWebContext(cleanQ);
+    if (webRes.ctx) return trimNice(`🔎 Thông tin tìm được trên mạng:\n${webRes.ctx}\n\n🔍 Xem thêm: https://www.google.com/search?q=${encodeURIComponent(cleanQ)}`, 1900);
+  }
+  return 'Mình vừa nhận tin nhắn của bạn nhưng đường truyền AI đang hơi nghẽn nhịp trong vài giây. Bạn gửi lại giúp mình một tin nhắn nữa nhé!';
 };
 
 const fn_zalo_bot = async (req, context) => {
@@ -913,6 +937,7 @@ const fn_zalo_bot = async (req, context) => {
     if (!isAdmin(req)) return json({ error: 'Sai mã quản trị' }, 401);
     const targets = (await store.get('targets', { type: 'json' })) || [];
     const seen = (await store.get('seen', { type: 'json' })) || [];
+    const lastAiErr = (await store.get('last_ai_err', { type: 'json' })) || null;
     const envIds = clean(process.env.ZALO_CHAT_IDS, 400).split(',').map(s => s.trim()).filter(Boolean);
     let bot = null, webhook = null;
     if (token) {
@@ -920,7 +945,7 @@ const fn_zalo_bot = async (req, context) => {
       if (me.ok) bot = me.data.result || me.data;
       if (wh.ok) webhook = wh.data.result || wh.data;
     }
-    return json({ hasToken: !!token, bot, webhook, targets, seen, envIds, docsCount: KB_DOCS.length, webhookUrl: SITE + '/.netlify/functions/zalo-bot' });
+    return json({ hasToken: !!token, bot, webhook, targets, seen, lastAiErr, envIds, docsCount: KB_DOCS.length, webhookUrl: SITE + '/.netlify/functions/zalo-bot' });
   }
 
   if (req.method === 'POST') {
@@ -990,11 +1015,15 @@ const fn_zalo_bot = async (req, context) => {
         const qClean = stripMention(text);
         const isReset = /^(\/moi|\/reset|xoa tri nho|bat dau lai)$/i.test(nv(qClean));
         const history = isReset ? [] : ((await store.get(memKey, { type: 'json' })) || []);
-        const reply = await answerSmart(text, chatId, chatType, senderName, history);
+        const meta = {};
+        const reply = await answerSmart(text, chatId, chatType, senderName, history, meta);
         await zcall(token, 'sendMessage', { chat_id: chatId, text: reply.slice(0, 1980) });
+        if (meta.errs?.length) {
+          await store.setJSON('last_ai_err', { at: new Date().toISOString(), chatId, chatType, q: qClean.slice(0, 120), errs: meta.errs }).catch(() => {});
+        }
         if (isReset) await store.setJSON(memKey, []);
-        else if (qClean && reply && !has(qClean, '/layid', 'chat_id')) {
-          const nextMem = [...history.slice(-5), { u: qClean.slice(0, 500), b: reply.slice(0, 700) }];
+        else if (qClean && reply && !meta.fallback && !has(qClean, '/layid', 'chat_id')) {
+          const nextMem = [...history.filter(t => t?.u && t?.b && !String(t.b).startsWith('🔎')).slice(-5), { u: qClean.slice(0, 500), b: reply.slice(0, 700) }];
           await store.setJSON(memKey, nextMem);
         }
       })();
