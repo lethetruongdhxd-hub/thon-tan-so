@@ -287,6 +287,12 @@ const buildVillageSummary = () => {
   ].filter(Boolean).join('\n');
 };
 
+const safeSlice = (s, n) => {
+  const str = String(s || '');
+  const wf = typeof str.toWellFormed === 'function' ? str.toWellFormed() : str.replace(/[\uD800-\uDFFF]/g, '');
+  return Array.from(wf).slice(0, n).join('');
+};
+
 const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) => {
   const key = clean(process.env.GEMINI_API_KEY, 120);
   if (!key) return '';
@@ -307,15 +313,16 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
   const contents = [];
   for (const turn of (history || []).slice(-6)) {
     if (turn?.u && turn?.b && !String(turn.b).startsWith('🔎 Kết quả tìm thấy:')) {
-      contents.push({ role: 'user', parts: [{ text: turn.u }] });
-      contents.push({ role: 'model', parts: [{ text: turn.b }] });
+      contents.push({ role: 'user', parts: [{ text: safeSlice(turn.u, 500) }] });
+      contents.push({ role: 'model', parts: [{ text: safeSlice(turn.b, 700) }] });
     }
   }
   const userBlocks = [];
-  if (senderName) userBlocks.push(`[Người nhắn: ${senderName}${chatType === 'GROUP' ? ' (trong nhóm Zalo)' : ' (chat riêng)'}]`);
-  if (extraCtx) userBlocks.push(`[Thông tin tra cứu bổ sung – chỉ sử dụng nếu thực sự khớp ý người nhắn:\n${extraCtx}\n]`);
-  userBlocks.push(q);
-  contents.push({ role: 'user', parts: [{ text: userBlocks.join('\n\n') }] });
+  if (senderName) userBlocks.push(`[Người nhắn: ${safeSlice(senderName, 80)}${chatType === 'GROUP' ? ' (trong nhóm Zalo)' : ' (chat riêng)'}]`);
+  if (extraCtx) userBlocks.push(`[Thông tin tra cứu bổ sung – chỉ sử dụng nếu thực sự khớp ý người nhắn:\n${safeSlice(extraCtx, 2500)}\n]`);
+  userBlocks.push(safeSlice(q, 800));
+  const curTurn = { role: 'user', parts: [{ text: userBlocks.join('\n\n') }] };
+  contents.push(curTurn);
 
   const safetySettings = [
     { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_ONLY_HIGH' },
@@ -325,14 +332,14 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
   ];
   const errs = [];
   const pref = clean(process.env.GEMINI_MODEL, 60);
-  const callModel = async (model, useSearch, thinkBudget) => {
+  const callModel = async (model, useSearch, thinkBudget, useHistory = true) => {
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 14000);
     try {
-      const genCfg = { maxOutputTokens: 4096, temperature: 0.65 };
+      const genCfg = { maxOutputTokens: 4096, temperature: 0.7 };
       if (typeof thinkBudget === 'number') genCfg.thinkingConfig = { thinkingBudget: thinkBudget };
       const payload = {
         systemInstruction: { parts: [{ text: sys }] },
-        contents,
+        contents: useHistory ? contents : [curTurn],
         safetySettings,
         generationConfig: genCfg,
       };
@@ -340,7 +347,12 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
         method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
-      if (!r.ok) { errs.push(`${model}:${r.status}`); return { errStatus: r.status }; }
+      if (!r.ok) {
+        let em = '';
+        try { const ej = await r.json(); em = String(ej?.error?.message || '').slice(0, 90); } catch (e) {}
+        errs.push(`${model}:${r.status}${em ? ':' + em : ''}`);
+        return { errStatus: r.status };
+      }
       const d = await r.json();
       const cand = d?.candidates?.[0];
       let txt = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
@@ -355,11 +367,15 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
   };
 
   const tryOne = async (model, useSearch) => {
-    let res = await callModel(model, useSearch, 384);
+    let res = await callModel(model, useSearch, 384, true);
     if (res.text) return res.text;
     if (res.errStatus === 400) {
-      res = await callModel(model, useSearch, null);
+      res = await callModel(model, useSearch, null, true);
       if (res.text) return res.text;
+      if (res.errStatus === 400 && contents.length > 1) {
+        res = await callModel(model, useSearch, null, false);
+        if (res.text) return res.text;
+      }
     }
     return '';
   };
@@ -368,7 +384,7 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
     const ans = (await tryOne(pref, true)) || (await tryOne(pref, false));
     if (ans) return ans;
   }
-  const models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash'];
+  const models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3.8-flash'];
   for (const m of models) {
     const ans = await tryOne(m, false);
     if (ans) return ans;
@@ -376,7 +392,7 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
   // Thử lại 1 nhịp sau 1,5 giây nếu gặp nghẽn tạm thời (429/503)
   if (errs.some(e => /:429|:503|:500/.test(e))) {
     await new Promise(r => setTimeout(r, 1500));
-    for (const m of ['gemini-3.5-flash-lite', 'gemini-3.5-flash']) {
+    for (const m of ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash']) {
       const ans = await tryOne(m, false);
       if (ans) return ans;
     }
@@ -589,10 +605,11 @@ export default async (req, context) => {
     const senderName = clean(msg?.from?.display_name || msg?.from?.name || body?.sender_name || '', 80);
     const chatName = clean(msg?.chat?.name || msg?.chat?.title || senderName || (chatType === 'GROUP' ? 'Nhóm Zalo' : 'Người dùng Zalo'), 80);
     const text = clean(msg?.text || body?.text || '', 500);
+    const quoteTxt = clean(msg?.reply_to_message?.text || msg?.quote?.msg || msg?.quote?.text || '', 260);
 
     // Lưu vào danh sách vừa tương tác để Admin tick chọn 1 chạm trên web
     const seen = (await store.get('seen', { type: 'json' })) || [];
-    const next = [{ id: chatId, label: chatName, type: chatType, sender: senderName, text: text.slice(0, 120), at: new Date().toISOString() }, ...seen.filter(x => x.id !== chatId)].slice(0, 30);
+    const next = [{ id: chatId, label: chatName, type: chatType, sender: senderName, text: safeSlice(text, 120), at: new Date().toISOString() }, ...seen.filter(x => x.id !== chatId)].slice(0, 30);
     await store.setJSON('seen', next);
 
     // Trả lời thông minh (AI-First + nhớ ngữ cảnh 6 lượt gần nhất + trạng thái đang nhập + chạy nền waitUntil tránh Zalo timeout)
@@ -601,17 +618,18 @@ export default async (req, context) => {
         await zcall(token, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
         const memKey = 'mem/' + chatId.slice(0, 80);
         const qClean = stripMention(text);
+        const fullInput = quoteTxt ? `${qClean}\n[Đang trả lời trích dẫn: "${quoteTxt}"]` : qClean;
         const isReset = /^(\/moi|\/reset|xoa tri nho|bat dau lai)$/i.test(nv(qClean));
         const history = isReset ? [] : ((await store.get(memKey, { type: 'json' })) || []);
         const meta = {};
-        const reply = await answerSmart(text, chatId, chatType, senderName, history, meta);
-        await zcall(token, 'sendMessage', { chat_id: chatId, text: reply.slice(0, 1980) });
+        const reply = await answerSmart(fullInput, chatId, chatType, senderName, history, meta);
+        await zcall(token, 'sendMessage', { chat_id: chatId, text: safeSlice(reply, 1980) });
         if (meta.errs?.length) {
-          await store.setJSON('last_ai_err', { at: new Date().toISOString(), chatId, chatType, q: qClean.slice(0, 120), errs: meta.errs }).catch(() => {});
+          await store.setJSON('last_ai_err', { at: new Date().toISOString(), chatId, chatType, q: safeSlice(qClean, 120), errs: meta.errs }).catch(() => {});
         }
         if (isReset) await store.setJSON(memKey, []);
         else if (qClean && reply && !meta.fallback && !has(qClean, '/layid', 'chat_id')) {
-          const nextMem = [...history.filter(t => t?.u && t?.b && !String(t.b).startsWith('🔎')).slice(-5), { u: qClean.slice(0, 500), b: reply.slice(0, 700) }];
+          const nextMem = [...history.filter(t => t?.u && t?.b && !String(t.b).startsWith('🔎')).slice(-5), { u: safeSlice(qClean, 500), b: safeSlice(reply, 700) }];
           await store.setJSON(memKey, nextMem);
         }
       })();
