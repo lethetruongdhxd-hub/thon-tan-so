@@ -335,15 +335,24 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
   const callModel = async (model, useSearch, thinkBudget, useHistory = true) => {
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 14000);
     try {
-      const genCfg = { maxOutputTokens: 4096, temperature: 0.7 };
-      if (typeof thinkBudget === 'number') genCfg.thinkingConfig = { thinkingBudget: thinkBudget };
+      const isGemma = /^gemma-/i.test(model);
+      const genCfg = { maxOutputTokens: isGemma ? 1200 : 4096, temperature: 0.7 };
+      if (!isGemma && typeof thinkBudget === 'number') genCfg.thinkingConfig = { thinkingBudget: thinkBudget };
+      let useContents = useHistory ? contents : [curTurn];
+      if (isGemma) {
+        const first = useContents[0];
+        useContents = [
+          { role: 'user', parts: [{ text: `${sys}\n\n---\n${first.parts[0].text}` }] },
+          ...useContents.slice(1),
+        ];
+      }
       const payload = {
-        systemInstruction: { parts: [{ text: sys }] },
-        contents: useHistory ? contents : [curTurn],
+        contents: useContents,
         safetySettings,
         generationConfig: genCfg,
       };
-      if (useSearch) payload.tools = [{ google_search: {} }];
+      if (!isGemma) payload.systemInstruction = { parts: [{ text: sys }] };
+      if (useSearch && !isGemma) payload.tools = [{ google_search: {} }];
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
         method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
@@ -384,7 +393,18 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
     const ans = (await tryOne(pref, true)) || (await tryOne(pref, false));
     if (ans) return ans;
   }
-  const models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3.8-flash'];
+  // Tối ưu 100% Free Tier (0đ): ưu tiên 500 RPD x2 (Flash Lite) -> Gemini 4 Hydrogen/Flash -> Gemma 4 (28.800 RPD)
+  const models = [
+    'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite-preview',
+    'gemini-4-hydrogen',
+    'gemini-3.5-flash',
+    'gemini-3-flash-preview',
+    'gemini-2.5-flash-lite',
+    'gemini-3.8-flash',
+    'gemma-4-31b-it',
+    'gemma-4-26b-a4b-it',
+  ];
   for (const m of models) {
     const ans = await tryOne(m, false);
     if (ans) return ans;
@@ -392,7 +412,7 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
   // Thử lại 1 nhịp sau 1,5 giây nếu gặp nghẽn tạm thời (429/503)
   if (errs.some(e => /:429|:503|:500/.test(e))) {
     await new Promise(r => setTimeout(r, 1500));
-    for (const m of ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash']) {
+    for (const m of ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemma-4-31b-it']) {
       const ans = await tryOne(m, false);
       if (ans) return ans;
     }
@@ -539,6 +559,14 @@ export default async (req, context) => {
       return json(url.searchParams.get('debug') ? { q: askQ, reply, meta } : { q: askQ, reply });
     }
     if (!isAdmin(req)) return json({ error: 'Sai mã quản trị' }, 401);
+    if (url.searchParams.get('listmodels')) {
+      const key = clean(process.env.GEMINI_API_KEY, 120);
+      if (!key) return json({ models: [] });
+      const mr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(key)}`);
+      const md = await mr.json().catch(() => ({}));
+      const list = (md.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''));
+      return json({ models: list });
+    }
     const targets = (await store.get('targets', { type: 'json' })) || [];
     const seen = (await store.get('seen', { type: 'json' })) || [];
     const lastAiErr = (await store.get('last_ai_err', { type: 'json' })) || null;
