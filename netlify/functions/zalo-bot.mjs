@@ -296,7 +296,8 @@ const safeSlice = (s, n) => {
 const askWorkersAI = async (sys, history, userMsg, meta) => {
   const ai = (typeof __env !== 'undefined' ? __env?.AI : null);
   if (!ai || typeof ai.run !== 'function') return '';
-  const messages = [{ role: 'system', content: sys }];
+  const vnSys = sys + '\nBẮT BUỘC NGÔN NGỮ: Viết 100% tiếng Việt tự nhiên, ấm áp như người Việt trò chuyện thật trên Zalo (xưng "mình – bạn" hoặc "em – anh/chị", tránh văn dịch máy kiểu "Tôi rất tiếc khi biết...", tuyệt đối không chen chữ Nga/Trung/Anh).';
+  const messages = [{ role: 'system', content: vnSys }];
   for (const turn of (history || []).slice(-6)) {
     if (turn?.u && turn?.b && !String(turn.b).startsWith('🔎 Kết quả tìm thấy:')) {
       messages.push({ role: 'user', content: safeSlice(turn.u, 500) });
@@ -305,13 +306,13 @@ const askWorkersAI = async (sys, history, userMsg, meta) => {
   }
   messages.push({ role: 'user', content: safeSlice(userMsg, 2800) });
   const cfModels = [
-    '@cf/google/gemma-3-12b-it',
+    '@cf/meta/llama-4-scout-17b-16e-instruct',
     '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
     '@cf/meta/llama-3.1-8b-instruct-fast',
   ];
   for (const m of cfModels) {
     try {
-      const res = await ai.run(m, { messages, max_tokens: 900, temperature: 0.7 });
+      const res = await ai.run(m, { messages, max_tokens: 900, temperature: 0.55 });
       let txt = String(res?.response || res?.choices?.[0]?.message?.content || '').trim();
       if (!txt) continue;
       txt = txt.replace(/\*\*(.*?)\*\*/g, '$1').replace(/^#{1,4}\s+/gm, '').trim();
