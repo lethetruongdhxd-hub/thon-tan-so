@@ -308,17 +308,15 @@ const askGeminiOnline = async (q, localHint, webContext = '') => {
     } catch (e) { return ''; } finally { clearTimeout(tm); }
   };
 
-  // Tầng 1: thử gọi kèm Google Search gốc (ưu tiên gemini-4-hydrogen -> gemini-3.8-flash -> gemini-3.5-flash-lite -> gemini-flash-latest)
-  if (!webContext) {
-    const models = [...new Set([pref, 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'].filter(Boolean))];
-    for (const m of models) {
-      const ans = await callModel(m, true);
-      if (ans) return ans;
-    }
+  // Nếu có chỉ định GEMINI_MODEL (ví dụ gemini-4-hydrogen khi bật billing) -> thử kèm Google Search gốc trước
+  if (!webContext && pref) {
+    const ans = await callModel(pref, true);
+    if (ans) return ans;
     return '';
   }
-  // Tầng 2 (khi đã có dữ liệu web tìm trực tiếp): tổng hợp bằng Gemini Free (không cần tool search trả phí)
-  const modelsNoTool = [...new Set([pref, 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'].filter(Boolean))];
+  if (!webContext) return '';
+  // Tổng hợp nhanh chỉ với 1 lần gọi Gemini Free từ dữ liệu tìm kiếm trực tuyến mới nhất
+  const modelsNoTool = [...new Set([pref, 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest'].filter(Boolean))];
   for (const m of modelsNoTool) {
     const ans = await callModel(m, false);
     if (ans) return ans;
@@ -575,24 +573,6 @@ export default async (req) => {
 
   // 1. Admin GET: kiểm tra trạng thái Bot, danh sách đích nhận, danh sách vừa nhắn, hoặc test hỏi nhanh (?ask=...)
   if (req.method === 'GET') {
-    if (url.searchParams.get('diag') === '1') {
-      if (!isAdmin(req)) return json({ error: 'Sai mã quản trị' }, 401);
-      const gk = clean(process.env.GEMINI_API_KEY, 120);
-      if (!gk) return json({ hasKey: false });
-      const lr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(gk)}`);
-      const ld = await lr.json().catch(() => ({}));
-      const names = (ld.models || []).map(m => m.name).filter(n => /gemini/i.test(n)).slice(0, 40);
-      const tries = [];
-      for (const m of ['gemini-4-hydrogen', 'gemini-2.5-flash', 'gemini-2.0-flash']) {
-        const tr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(gk)}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Chào bạn, trả lời ngắn 1 câu.' }] }], tools: [{ google_search: {} }] }),
-        });
-        const td = await tr.json().catch(() => ({}));
-        tries.push({ model: m, status: tr.status, err: td?.error?.message || '', ok: tr.ok, sample: (td?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').slice(0, 120) });
-      }
-      return json({ hasKey: true, listStatus: lr.status, models: names, tries });
-    }
     const askQ = url.searchParams.get('ask');
     if (askQ) {
       const reply = await answerSmart(askQ, 'test', 'PRIVATE', '');
