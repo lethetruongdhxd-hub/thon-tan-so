@@ -187,40 +187,143 @@ const getFeedbackSummary = async (q) => {
   }
 };
 
-const getOfficialNews = async (q) => {
-  const SOURCES = [
-    { name: 'Báo Chính phủ', url: 'https://baochinhphu.vn/home.rss' },
-    { name: 'VTV', url: 'https://vtv.vn/rss/trong-nuoc.rss' },
-    { name: 'Báo Nhân Dân', url: 'https://nhandan.vn/rss/home.rss' },
-    { name: 'TTXVN', url: 'https://www.vietnamplus.vn/rss/home.rss' },
-  ];
-  const dec = s => (s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
-  const tag = (xml, t) => { const m = xml.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, 'i')); return m ? m[1] : ''; };
-  const all = [];
-  await Promise.allSettled(SOURCES.map(async s => {
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 5000);
-    try {
-      const r = await fetch(s.url, { signal: ctl.signal, headers: { 'User-Agent': 'Mozilla/5.0 (tanso.ap.vn; zalo-bot)' } });
-      if (!r.ok) return;
-      const xml = await r.text();
-      for (const m of xml.matchAll(/<item[\s>][\s\S]*?<\/item>/gi)) {
-        const it = m[0], title = dec(tag(it, 'title')), link = dec(tag(it, 'link')) || dec(tag(it, 'guid'));
-        if (title && /^https?:\/\//.test(link)) all.push({ title, link, desc: dec(tag(it, 'description')).slice(0, 160), source: s.name });
-        if (all.length > 80) break;
-      }
-    } catch (e) {} finally { clearTimeout(tm); }
-  }));
-  if (!all.length) return `Hiện chưa tải được tin thời sự. Mời xem trực tiếp tại:\n• Báo Chính phủ: https://baochinhphu.vn\n• VTV: https://vtv.vn\n• Báo Quảng Trị: https://baoquangtri.vn`;
-  const ws = nv(q).split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOPW.has(w) && !['tin', 'tuc', 'thoi', 'su', 'moi', 'nhat', 'hom', 'nay', 'bao'].includes(w));
-  let picked = all.slice(0, 5), matched = false;
-  if (ws.length) {
-    const scored = all.map(i => { const h = nv(i.title + ' ' + i.desc); const sc = ws.reduce((t, w) => t + (h.includes(w) ? (w.length > 3 ? 2 : 1) : 0), 0); return { i, sc }; }).filter(x => x.sc >= Math.max(2, ws.length)).sort((a, b) => b.sc - a.sc);
-    if (scored.length) { picked = scored.slice(0, 5).map(x => x.i); matched = true; }
+const fetchTxt = async (u, ua, ms = 5500) => {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(u, { signal: ctl.signal, headers: { 'User-Agent': ua, 'Accept-Language': 'vi-VN,vi;q=0.9' } });
+    if (!r.ok) return '';
+    return await r.text();
+  } catch (e) { return ''; } finally { clearTimeout(tm); }
+};
+
+const decHtml = s => String(s || '')
+  .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  .replace(/<[^>]+>/g, ' ')
+  .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ')
+  .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
+  .replace(/\s+/g, ' ').trim();
+
+const searchGNews = async (q) => {
+  const xml = await fetchTxt(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=vi&gl=VN&ceid=VN:vi`, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36');
+  if (!xml) return [];
+  const tag = (it, t) => { const m = it.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, 'i')); return m ? m[1] : ''; };
+  const out = [];
+  for (const m of xml.matchAll(/<item[\s>][\s\S]*?<\/item>/gi)) {
+    const it = m[0], title = decHtml(tag(it, 'title')), link = decHtml(tag(it, 'link')), pub = decHtml(tag(it, 'pubDate'));
+    const d = pub ? (() => { const dt = new Date(pub); return isNaN(dt) ? '' : `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`; })() : '';
+    if (title && /^https?:\/\//.test(link)) out.push({ title, link, date: d });
+    if (out.length >= 4) break;
   }
-  return [
-    matched ? '📰 TIN CHÍNH THỐNG LIÊN QUAN:' : '📰 TIN THỜI SỰ MỚI NHẤT (Báo Chính phủ, VTV, Nhân Dân, TTXVN):',
-    ...picked.map((x, i) => `${i + 1}. ${x.title} (${x.source})\n   ${x.link}`),
-  ].join('\n');
+  return out;
+};
+
+const searchWiki = async (q) => {
+  const ua = 'ThonTanSoBot/1.0 (https://www.tanso.ap.vn; contact@tanso.ap.vn)';
+  const raw = await fetchTxt(`https://vi.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=2&format=json`, ua, 4500);
+  if (!raw) return null;
+  let d; try { d = JSON.parse(raw); } catch (e) { return null; }
+  const hit = d?.query?.search?.[0];
+  if (!hit?.title) return null;
+  // Chỉ dùng Wikipedia khi tiêu đề thực sự liên quan tới từ khóa hỏi
+  const qws = nv(q).split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOPW.has(w));
+  const tn = nv(hit.title);
+  if (qws.length && !qws.some(w => tn.includes(w))) return null;
+  const sraw = await fetchTxt(`https://vi.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`, ua, 4500);
+  if (!sraw) return null;
+  let sd; try { sd = JSON.parse(sraw); } catch (e) { return null; }
+  if (!sd?.extract || sd.type === 'disambiguation') return null;
+  return { title: sd.title || hit.title, extract: sd.extract.slice(0, 420) + (sd.extract.length > 420 ? '…' : ''), link: sd.content_urls?.desktop?.page || `https://vi.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}` };
+};
+
+const searchDDG = async (q) => {
+  const html = await fetchTxt(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}&kl=vn-vi`, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36');
+  if (!html) return [];
+  const out = [];
+  const blocks = html.split(/class="result results_links/i).slice(1);
+  for (const blk of blocks) {
+    const am = blk.match(/class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    const sm = blk.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|div)>/i);
+    if (!am) continue;
+    let href = decHtml(am[1]);
+    const um = href.match(/[?&]uddg=([^&]+)/);
+    if (um) { try { href = decodeURIComponent(um[1]); } catch (e) {} }
+    if (href.startsWith('//')) href = 'https:' + href;
+    const title = decHtml(am[2]), snip = sm ? decHtml(sm[1]).slice(0, 190) : '';
+    if (title && /^https?:\/\//.test(href) && !href.includes('duckduckgo.com')) out.push({ title, snip, link: href });
+    if (out.length >= 4) break;
+  }
+  return out;
+};
+
+const askGeminiOnline = async (q, localHint) => {
+  const key = clean(process.env.GEMINI_API_KEY, 120);
+  if (!key) return '';
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const sys = 'Bạn là Trợ lý thông minh của thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị (www.tanso.ap.vn). Trả lời ngắn gọn, chính xác, lịch sự bằng tiếng Việt dễ đọc trên Zalo (dưới 1500 ký tự, không dùng bảng markdown phức tạp). Ưu tiên dữ liệu thôn Tân Sở khi hỏi về thôn, và dùng Google Search cho các câu hỏi kiến thức/thời sự/giá cả/kỹ thuật ngoài trang web.';
+    const prompt = localHint ? `Thông tin tham khảo từ tanso.ap.vn:\n${localHint}\n\nCâu hỏi của người dùng: ${q}` : q;
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+      method: 'POST',
+      signal: ctl.signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: sys }] },
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        tools: [{ google_search: {} }],
+        generationConfig: { maxOutputTokens: 700, temperature: 0.3 },
+      }),
+    });
+    if (!r.ok) return '';
+    const d = await r.json();
+    const txt = (d?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+    const chunks = d?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+    const srcs = chunks.map(c => c.web).filter(w => w?.uri && w?.title).slice(0, 3);
+    if (!txt) return '';
+    return txt + (srcs.length ? '\n\n🔗 Nguồn tham khảo:\n' + srcs.map(s => `• ${s.title}: ${s.uri}`).join('\n') : '');
+  } catch (e) { return ''; } finally { clearTimeout(tm); }
+};
+
+const searchWebOnline = async (q, localDoc) => {
+  const localHint = localDoc ? `${localDoc.title}: ${localDoc.text} (${localDoc.link})` : '';
+  const ai = await askGeminiOnline(q, localHint);
+  if (ai) return ai.slice(0, 1950);
+
+  const isNewsLike = has(q, 'hôm nay', 'mới nhất', 'giá', 'tin tức', 'thời sự', '2026', '2025', 'chính sách', 'nghị định', 'bão', 'mưa lũ', 'bóng đá', 'xổ số');
+  const [gnews, ddg, wiki] = await Promise.all([
+    searchGNews(q),
+    searchDDG(q),
+    isNewsLike ? Promise.resolve(null) : searchWiki(q),
+  ]);
+
+  const parts = [`🔎 KẾT QUẢ TÌM KIẾM TRÊN MẠNG: “${q}”`];
+  if (wiki) {
+    parts.push(`\n📚 ${wiki.title} (Wikipedia):\n${wiki.extract}\n🔗 ${wiki.link}`);
+  }
+  if (ddg.length) {
+    parts.push('\n🌐 Thông tin tìm thấy trên web:');
+    for (const [i, x] of ddg.slice(0, wiki ? 2 : 3).entries()) {
+      parts.push(`${i + 1}. ${x.title}${x.snip ? '\n   ' + x.snip : ''}\n   ${x.link}`);
+    }
+  }
+  if (gnews.length && (isNewsLike || !ddg.length)) {
+    parts.push('\n📰 Tin tức mới từ Google News:');
+    for (const [i, x] of gnews.slice(0, 4).entries()) {
+      parts.push(`${i + 1}. ${x.title}${x.date ? ` (${x.date})` : ''}\n   ${x.link}`);
+    }
+  } else if (gnews.length && parts.length < 4) {
+    parts.push('\n📰 Tin liên quan (Google News):');
+    for (const [i, x] of gnews.slice(0, 2).entries()) {
+      parts.push(`• ${x.title}${x.date ? ` (${x.date})` : ''}\n  ${x.link}`);
+    }
+  }
+  if (localDoc) {
+    parts.push(`\n📌 Bài viết liên quan trên web thôn Tân Sở:\n• ${localDoc.title}\n  ${localDoc.link}`);
+  }
+  if (parts.length === 1) {
+    return `Chưa tìm thấy kết quả phù hợp cho “${q}”. Anh/chị xem thêm trực tiếp trên Google:\nhttps://www.google.com/search?q=${encodeURIComponent(q)}`;
+  }
+  parts.push(`\n🔍 Xem thêm trên Google: https://www.google.com/search?q=${encodeURIComponent(q)}`);
+  return parts.join('\n').slice(0, 1950);
 };
 
 const searchDocs = (q) => {
@@ -271,9 +374,17 @@ const answerSmart = async (rawText, chatId, chatType, senderName) => {
       '3️⃣ Tin nổi bật thôn: "biểu dương đảng viên 2026", "tin mới trên web", "Cùa Trong Tim"',
       '4️⃣ Văn hóa – Đặc sản: "Thành Tân Sở", "Đền thờ vua Hàm Nghi", "gà nấu ném", "chè cổ thụ", "giếng cổ"',
       '5️⃣ Thời tiết & Hòm thư: "thời tiết hôm nay", "xem góp ý", "tra cứu GY-..."',
-      '6️⃣ Thời sự chính thống: "tin thời sự hôm nay", "chính sách mới"',
+      '6️⃣ Tìm kiếm trên mạng (như Google): hỏi bất kỳ chủ đề nào (VD: "giá hồ tiêu hôm nay", "cách trị bệnh cho gà", "luật đất đai", "tìm ...").',
       `🌐 Trang web chính thức: ${SITE}/`,
     ].join('\n');
+  }
+
+  // 2b. Nếu người dùng chủ động ra lệnh tìm trên mạng ("google ...", "tìm trên mạng ...", "tìm kiếm ...")
+  const forceWebM = q.match(/^(?:google|tìm trên mạng|tim tren mang|tìm kiếm|tim kiem|search|tra cứu trên mạng)\s*[:,-]?\s*(.+)$/i);
+  if (forceWebM && forceWebM[1].trim().length >= 2) {
+    const subQ = forceWebM[1].trim();
+    const localHit = searchDocs(subQ);
+    return await searchWebOnline(subQ, localHit?.doc || null);
   }
 
   // 3. Tra cứu Hòm thư góp ý hoặc mã phiếu GY-
@@ -347,7 +458,7 @@ const answerSmart = async (rawText, chatId, chatType, senderName) => {
     lines.push(`\n👉 Xem đầy đủ: ${SITE}/#du-lieu-thon`);
     return lines.join('\n').slice(0, 1950);
   }
-  const st = STAT_KEYS.find(([ks]) => has(q, ...ks));
+  const st = !has(q, 'giá', 'hôm nay', 'cách trồng', 'cách trị', 'bệnh', 'kỹ thuật', 'mua bán') ? STAT_KEYS.find(([ks]) => has(q, ...ks)) : null;
   if (st) {
     return `📊 ${st[1][1]} của thôn Tân Sở: ${st[1][0]} (theo Danh mục thông tin thôn Tân Sở).\n👉 Xem tất cả số liệu: ${SITE}/#du-lieu-thon`;
   }
@@ -375,10 +486,11 @@ const answerSmart = async (rawText, chatId, chatType, senderName) => {
     return `🔔 Để cài app Thôn Tân Sở và nhận tin mới tự động: mở ${SITE}/ trên điện thoại → bấm biểu tượng quả chuông vàng góc trên cùng → làm theo hướng dẫn 2 bước (miễn phí, không cần tài khoản).`;
   }
 
-  // 12. Tìm kiếm toàn văn trong toàn bộ 14+ bài viết của web
-  const wantExtNews = has(q, 'tin tức', 'thời sự', 'chính phủ', 'thủ tướng', 'quốc hội', 'trung ương', 'tổng bí thư', 'chủ tịch nước', 'nghị định', 'nghị quyết', 'thông tư', 'luật', 'chính sách', 'vtv', 'nhân dân', 'giá xăng', 'giá vàng', 'bão', 'mưa lũ');
-  const found = (!wantExtNews || has(q, 'tân sở', 'hàm nghi', 'cần vương', 'cùa', 'cam lộ')) ? searchDocs(q) : null;
-  if (found) {
+  // 12. Tìm kiếm toàn văn trong bài viết web thôn Tân Sở (chỉ ưu tiên bài thôn khi thực sự hỏi về thôn/xứ Cùa hoặc không phải câu hỏi giá cả/kỹ thuật/tin ngoài mạng)
+  const wantWeb = has(q, 'giá', 'hôm nay', 'cách trồng', 'cách trị', 'bệnh', 'kỹ thuật', 'tin tức', 'thời sự', 'chính phủ', 'thủ tướng', 'quốc hội', 'trung ương', 'nghị định', 'nghị quyết', 'thông tư', 'luật', 'chính sách', 'vtv', 'nhân dân', 'xăng', 'vàng', 'bão', 'mưa lũ', 'bóng đá', 'xổ số', 'ở đâu', 'là gì', 'bao nhiêu tiền');
+  const aboutVillage = has(q, 'tân sở', 'hàm nghi', 'cần vương', 'xứ cùa', 'gà cùa', 'gà nấu ném', 'chè cổ thụ', 'giếng cổ', 'đường hoa', 'nước uống tân sở', 'cùa trong tim', 'cam lộ');
+  const found = searchDocs(q);
+  if (found && (!wantWeb || aboutVillage)) {
     const { doc, bestPara } = found;
     const out = [`📖 ${doc.title}`, doc.text];
     if (bestPara && bestPara !== doc.text) out.push('\n' + bestPara.slice(0, 750) + (bestPara.length > 750 ? '…' : ''));
@@ -387,11 +499,16 @@ const answerSmart = async (rawText, chatId, chatType, senderName) => {
       if (fs) out.push('\n' + fs);
     }
     out.push(`\n👉 Đọc đầy đủ bài viết: ${doc.link}`);
+    // Nếu câu hỏi vừa liên quan thôn vừa hỏi tin mới/giá cả trên mạng -> bổ sung thêm 2 tin Google News
+    if (wantWeb) {
+      const extra = await searchGNews(q);
+      if (extra.length) out.push('\n📰 Tin mới liên quan trên mạng:\n' + extra.slice(0, 2).map(x => `• ${x.title}${x.date ? ` (${x.date})` : ''}\n  ${x.link}`).join('\n'));
+    }
     return out.join('\n').slice(0, 1950);
   }
 
-  // 13. Không có trong bài viết thôn -> Tra cứu tin thời sự chính thống
-  return await getOfficialNews(q);
+  // 13. Tìm kiếm trực tuyến toàn mạng (Google News VI + DuckDuckGo VN + Wikipedia VI, hoặc Gemini AI + Google Search nếu có GEMINI_API_KEY)
+  return await searchWebOnline(q, found?.doc || null);
 };
 
 export default async (req) => {
