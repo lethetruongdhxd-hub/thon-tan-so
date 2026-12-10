@@ -1,0 +1,119 @@
+name: Thông báo tin mới tới bà con (OneSignal)
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html']
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Kiểm tra bài mới trong POSTS và gửi OneSignal
+        env:
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, time, urllib.request, urllib.error
+
+          app_id = (os.environ.get('ONESIGNAL_APP_ID') or '').strip()
+          api_key = (os.environ.get('ONESIGNAL_API_KEY') or '').strip()
+          if not app_id or not api_key:
+              print('Chưa cấu hình secrets ONESIGNAL_APP_ID / ONESIGNAL_API_KEY trên GitHub – bỏ qua.')
+              raise SystemExit(0)
+
+          def extract_posts(src):
+              m = re.search(r'const\s+POSTS\s*=\s*\[(.*?)\];\s*\n\s*const\s+TIMELINE', src, re.S)
+              if not m:
+                  return []
+              block = m.group(1)
+              items = []
+              for u in re.finditer(r"url:\s*'(?P<url>#bai-[a-z0-9-]+)'", block):
+                  start = block.rfind('{', 0, u.start())
+                  chunk = block[max(0, start):u.end() + 260]
+                  t = re.search(r"title:\s*'((?:\\'|[^'])+)'", chunk)
+                  tx = re.search(r"text:\s*'((?:\\'|[^'])+)'", chunk)
+                  im = re.search(r"img:\s*'((?:\\'|[^'])*)'", chunk)
+                  items.append({
+                      'url': u.group('url'),
+                      'title': t.group(1).replace("\\'", "'") if t else 'Tin mới thôn Tân Sở',
+                      'text': tx.group(1).replace("\\'", "'") if tx else 'Mời bà con xem tin mới trên trang thông tin điện tử thôn Tân Sở.',
+                      'img': im.group(1) if im else '',
+                  })
+              return items
+
+          cur_src = open('index.html', encoding='utf-8').read()
+          cur_posts = extract_posts(cur_src)
+          if not cur_posts:
+              print('Không tìm thấy bài trong POSTS.')
+              raise SystemExit(0)
+
+          target = None
+          if os.environ.get('EVENT_NAME') == 'workflow_dispatch':
+              target = cur_posts[0]
+          else:
+              try:
+                  prev_src = subprocess.check_output(['git', 'show', 'HEAD~1:index.html'], text=True)
+                  prev_urls = {p['url'] for p in extract_posts(prev_src)}
+              except Exception:
+                  prev_urls = set()
+              for p in cur_posts:
+                  if p['url'] not in prev_urls:
+                      target = p
+                      break
+
+          if not target:
+              print('Không có bài viết mới trong POSTS (chỉ sửa nội dung/giao diện) – không gửi thông báo.')
+              raise SystemExit(0)
+
+          slug = target['url'].replace('#bai-', '')
+          site = 'https://www.tanso.ap.vn'
+          full_url = f'{site}/bai/{slug}/'
+          img = target['img']
+          if img and img.startswith('/'):
+              img = site + img
+
+          if os.environ.get('EVENT_NAME') == 'push':
+              print('Chờ 75 giây để Cloudflare Pages triển khai xong trang mới:', full_url)
+              time.sleep(75)
+
+          auth = ('Key ' if api_key.startswith('os_v2_') else 'Basic ') + api_key
+
+          def send(segment):
+              payload = {
+                  'app_id': app_id,
+                  'included_segments': [segment],
+                  'target_channel': 'push',
+                  'headings': {'vi': target['title'][:120], 'en': target['title'][:120]},
+                  'contents': {'vi': target['text'][:300], 'en': target['text'][:300]},
+                  'url': full_url,
+                  'chrome_web_icon': f'{site}/icons/icon-192.png',
+              }
+              if img:
+                  payload['chrome_web_image'] = img
+              req = urllib.request.Request(
+                  'https://api.onesignal.com/notifications',
+                  data=json.dumps(payload).encode('utf-8'),
+                  headers={'Content-Type': 'application/json; charset=utf-8', 'Authorization': auth},
+                  method='POST',
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      return True, json.loads(resp.read().decode('utf-8'))
+              except urllib.error.HTTPError as e:
+                  return False, e.read().decode('utf-8', 'ignore')
+
+          ok, res = send('Total Subscriptions')
+          if not ok and 'segment' in str(res).lower():
+              ok, res = send('All')
+          print('Kết quả gửi OneSignal:', ok, res)
+          if not ok:
+              raise SystemExit(1)
+          PY

@@ -12,7 +12,7 @@
 <meta property="og:description" content="Quê hương Di tích quốc gia Thành Tân Sở, nơi vua Hàm Nghi ban chiếu Cần Vương ngày 13/7/1885.">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebSite", "name": "Trang thông tin điện tử thôn Tân Sở", "alternateName": ["Thôn Tân Sở", "tanso.ap.vn"], "url": "https://www.tanso.ap.vn/", "inLanguage": "vi"}, {"@context": "https://schema.org", "@type": "Organization", "name": "Ban điều hành thôn Tân Sở", "alternateName": "Thôn Tân Sở, xã Cam Lộ", "url": "https://www.tanso.ap.vn/", "logo": "https://www.tanso.ap.vn/icons/icon-512.png", "telephone": "+84906556123", "address": {"@type": "PostalAddress", "streetAddress": "Nhà văn hóa thôn Tân Sở", "addressLocality": "Xã Cam Lộ", "addressRegion": "Quảng Trị", "addressCountry": "VN"}}, {"@context": "https://schema.org", "@type": "TouristAttraction", "name": "Di tích quốc gia Thành Tân Sở", "description": "Thành Tân Sở – nơi vua Hàm Nghi ban chiếu Cần Vương ngày 13/7/1885, thuộc thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị.", "url": "https://www.tanso.ap.vn/bai/thanh-tan-so/", "address": {"@type": "PostalAddress", "addressLocality": "Thôn Tân Sở, xã Cam Lộ", "addressRegion": "Quảng Trị", "addressCountry": "VN"}}]</script>
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#a51717">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -452,9 +452,9 @@
     <h3 id="app-h" class="text-xl font-extrabold text-gray-900">App Thôn Tân Sở</h3>
     <p class="text-sm text-gray-600 mt-2 leading-relaxed">Cài lên điện thoại để mở nhanh như ứng dụng và nhận thông báo mỗi khi thôn đăng tin, thông báo mới. Miễn phí, không cần tài khoản.</p>
     <div class="mt-5 rounded-2xl bg-gray-50 border border-gray-100 p-4">
-      <p class="text-xs font-extrabold text-indigo-600 uppercase tracking-wide">Bước 1 · Cài app</p>
+      <p class="text-xs font-extrabold text-red-700 uppercase tracking-wide">Bước 1 · Cài app</p>
       <div id="app-installed" class="hidden mt-2 text-sm font-semibold text-green-700">Đã cài – bà con đang dùng app Thôn Tân Sở.</div>
-      <button type="button" id="app-install" class="hidden mt-3 w-full bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-bold py-3 rounded-xl text-sm shadow-md">Cài app vào điện thoại</button>
+      <button type="button" id="app-install" class="hidden mt-3 w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 rounded-xl text-sm shadow-md transition">Cài app vào điện thoại</button>
       <ol id="app-ios" class="hidden mt-2 text-sm text-gray-700 space-y-1.5 list-decimal pl-5">
         <li>Mở trang này bằng <b>Safari</b>.</li>
         <li>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên) ở cuối màn hình.</li>
@@ -467,8 +467,8 @@
       </ol>
     </div>
     <div class="mt-3 rounded-2xl bg-gray-50 border border-gray-100 p-4">
-      <p class="text-xs font-extrabold text-indigo-600 uppercase tracking-wide">Bước 2 · Bật thông báo</p>
-      <button type="button" id="app-push" class="mt-3 w-full bg-gray-900 hover:bg-black text-white font-bold py-3 rounded-xl text-sm">Nhận thông báo tin mới</button>
+      <p class="text-xs font-extrabold text-red-700 uppercase tracking-wide">Bước 2 · Bật thông báo</p>
+      <button type="button" id="app-push" class="mt-3 w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 rounded-xl text-sm shadow-md transition">🔔 Nhận thông báo tin mới</button>
       <p id="app-push-msg" class="mt-2 text-xs text-gray-500 leading-relaxed"></p>
     </div>
   </div>
@@ -1530,7 +1530,31 @@
     box.innerHTML = '<p class="text-sm text-gray-400">Đang tải…</p>';
     const r = await fetch(GY_API, { headers: { 'x-admin-key': key }, cache: 'no-store' }); const d = await r.json();
     if (!r.ok || !d.admin) { try { sessionStorage.removeItem('gy-key'); } catch (e) {} box.innerHTML = `<p class="text-sm text-red-600">${esc(d.error || 'Sai mã quản trị')}</p>`; setTimeout(renderAdmin, 1500); return; }
-    box.innerHTML = `<div class="flex justify-between items-center mb-3"><b class="text-sm">Quản trị hòm thư (${d.items.length} góp ý)</b><button type="button" id="ht-logout" class="text-xs underline text-gray-500">Đăng xuất</button></div><div class="bg-white rounded-2xl border-2 border-green-200 p-4 mb-4"><p class="text-sm font-extrabold text-green-800">Sao lưu dữ liệu trang</p><p class="text-xs text-gray-600 mt-1">Tải về một tệp chứa toàn bộ góp ý (kèm họ tên, số điện thoại), bình luận, lượt tim và lượt truy cập. Cất tệp này cẩn thận, không chia sẻ công khai.</p><div class="flex flex-wrap gap-2 mt-3 items-center"><button type="button" id="sl-down" class="px-4 py-2 rounded-lg bg-green-700 text-white text-sm font-bold">⬇ Tải bản sao lưu</button><label class="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-bold cursor-pointer">⬆ Khôi phục từ tệp<input type="file" id="sl-up" accept=".json,application/json" class="hidden"></label><span class="text-xs" id="sl-msg"></span></div></div>` + d.items.map(x => `<div class="bg-white rounded-2xl border border-gray-200 p-4 mb-3 grid gap-2" data-ht="${esc(x.id)}"><div class="text-xs text-gray-500"><b class="text-gray-900">${esc(x.id)}</b> · ${vnd(x.created)} · ${esc(x.loai)} · Người gửi: <b>${esc(x.ten || 'không ghi')}</b>${x.sdt ? ` · <a class="text-blue-700 font-bold" href="tel:${esc(x.sdt)}">${esc(x.sdt)}</a>` : ''}</div><p class="text-sm whitespace-pre-wrap">${esc(x.nd)}</p><label class="text-xs font-bold text-gray-600">Tóm tắt công khai<input name="tomTat" value="${esc(x.tomTat)}" class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-normal"></label><div class="flex flex-wrap gap-2 items-center"><select name="status" class="rounded-lg border border-gray-200 px-3 py-2 text-sm">${['Đã tiếp nhận', 'Đang xử lý', 'Hoàn thành'].map(s => `<option ${s === x.status ? 'selected' : ''}>${s}</option>`).join('')}</select><input name="reply" value="${esc(x.reply || '')}" placeholder="Phản hồi công khai của thôn (không bắt buộc)" class="flex-1 min-w-[200px] rounded-lg border border-gray-200 px-3 py-2 text-sm"><button type="button" data-save class="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-bold">Lưu</button><button type="button" data-del class="px-3 py-2 rounded-lg border border-gray-300 text-gray-600 text-sm">Xóa (thư rác)</button><span class="text-xs" data-ok></span></div></div>`).join('');
+    const pushChoices = [...POSTS.filter(p => p.url && p.url.startsWith('#bai-')), ...ARTICLES].filter((p, i, a) => a.findIndex(x => x.url === p.url) === i);
+    const pushCard = `<div class="bg-white rounded-2xl border-2 border-red-200 p-4 mb-4 space-y-3" id="pb-box"><div class="flex flex-wrap items-center justify-between gap-2"><p class="text-sm font-extrabold text-red-800">🔔 Gửi thông báo tin mới tới bà con</p><span id="pb-state" class="text-xs text-gray-500">Đang kiểm tra…</span></div><p class="text-xs text-gray-600">Gửi thông báo tức thời tới tất cả điện thoại đã bật nhận tin trên app Thôn Tân Sở (họp thôn, tin khẩn hoặc bài viết mới đăng).</p><div class="grid gap-2.5"><label class="text-xs font-bold text-gray-700">Chọn bài viết có sẵn (tự điền nội dung)<select id="pb-pick" class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-normal bg-white"><option value="">— Tự nhập thông báo mới —</option>${pushChoices.map((p, i) => `<option value="${i}">${esc(p.title)}</option>`).join('')}</select></label><label class="text-xs font-bold text-gray-700">Tiêu đề thông báo<input id="pb-title" maxlength="120" placeholder="Ví dụ: Thôn Tân Sở: Thông báo mới" class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-normal"></label><label class="text-xs font-bold text-gray-700">Nội dung ngắn<textarea id="pb-body" rows="2" maxlength="300" placeholder="Tóm tắt ngắn gọn để bà con đọc ngay trên màn hình điện thoại…" class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-normal"></textarea></label><div class="grid sm:grid-cols-2 gap-2.5"><label class="text-xs font-bold text-gray-700">Đường dẫn khi bấm vào<input id="pb-url" value="https://www.tanso.ap.vn/" class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-normal"></label><label class="text-xs font-bold text-gray-700">Ảnh kèm (không bắt buộc)<input id="pb-img" placeholder="/images/..." class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-normal"></label></div><div class="flex flex-wrap items-center gap-2 pt-1"><button type="button" id="pb-send" class="px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-sm font-bold disabled:opacity-60">🔔 Gửi thông báo ngay</button><span id="pb-msg" class="text-xs"></span></div><div id="pb-log" class="text-xs text-gray-500 space-y-1 pt-2 border-t border-gray-100 hidden"></div></div></div>`;
+    box.innerHTML = `<div class="flex justify-between items-center mb-3"><b class="text-sm">Quản trị hòm thư (${d.items.length} góp ý)</b><button type="button" id="ht-logout" class="text-xs underline text-gray-500">Đăng xuất</button></div>${pushCard}<div class="bg-white rounded-2xl border-2 border-green-200 p-4 mb-4"><p class="text-sm font-extrabold text-green-800">Sao lưu dữ liệu trang</p><p class="text-xs text-gray-600 mt-1">Tải về một tệp chứa toàn bộ góp ý (kèm họ tên, số điện thoại), bình luận, lượt tim và lượt truy cập. Cất tệp này cẩn thận, không chia sẻ công khai.</p><div class="flex flex-wrap gap-2 mt-3 items-center"><button type="button" id="sl-down" class="px-4 py-2 rounded-lg bg-green-700 text-white text-sm font-bold">⬇ Tải bản sao lưu</button><label class="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-bold cursor-pointer">⬆ Khôi phục từ tệp<input type="file" id="sl-up" accept=".json,application/json" class="hidden"></label><span class="text-xs" id="sl-msg"></span></div></div>` + d.items.map(x => `<div class="bg-white rounded-2xl border border-gray-200 p-4 mb-3 grid gap-2" data-ht="${esc(x.id)}"><div class="text-xs text-gray-500"><b class="text-gray-900">${esc(x.id)}</b> · ${vnd(x.created)} · ${esc(x.loai)} · Người gửi: <b>${esc(x.ten || 'không ghi')}</b>${x.sdt ? ` · <a class="text-blue-700 font-bold" href="tel:${esc(x.sdt)}">${esc(x.sdt)}</a>` : ''}</div><p class="text-sm whitespace-pre-wrap">${esc(x.nd)}</p><label class="text-xs font-bold text-gray-600">Tóm tắt công khai<input name="tomTat" value="${esc(x.tomTat)}" class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-normal"></label><div class="flex flex-wrap gap-2 items-center"><select name="status" class="rounded-lg border border-gray-200 px-3 py-2 text-sm">${['Đã tiếp nhận', 'Đang xử lý', 'Hoàn thành'].map(s => `<option ${s === x.status ? 'selected' : ''}>${s}</option>`).join('')}</select><input name="reply" value="${esc(x.reply || '')}" placeholder="Phản hồi công khai của thôn (không bắt buộc)" class="flex-1 min-w-[200px] rounded-lg border border-gray-200 px-3 py-2 text-sm"><button type="button" data-save class="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-bold">Lưu</button><button type="button" data-del class="px-3 py-2 rounded-lg border border-gray-300 text-gray-600 text-sm">Xóa (thư rác)</button><span class="text-xs" data-ok></span></div></div>`).join('');
+    const renderPbLog = list => { const el = $('#pb-log'); if (!el || !list?.length) return; el.classList.remove('hidden'); el.innerHTML = '<p class="font-bold text-gray-700">Lịch sử gửi gần đây:</p>' + list.slice(0, 6).map(x => `<p>• <b>${esc(x.title)}</b> (${vnd(x.at)}${x.recipients ? ` · ${x.recipients} thiết bị` : ''})</p>`).join(''); };
+    fetch('/.netlify/functions/thong-bao?history=1', { headers: { 'x-admin-key': key }, cache: 'no-store' }).then(rr => rr.json()).then(jj => {
+      const st = $('#pb-state'); if (!st) return;
+      if (jj.enabled && jj.hasKey) { st.className = 'text-xs font-bold text-green-700'; st.textContent = 'OneSignal đã sẵn sàng ✓'; }
+      else { st.className = 'text-xs font-bold text-amber-700'; st.textContent = 'Chờ cài ONESIGNAL_APP_ID & ONESIGNAL_API_KEY trên Cloudflare'; }
+      renderPbLog(jj.history);
+    }).catch(() => {});
+    $('#pb-pick').onchange = e => { const p = pushChoices[+e.target.value]; if (!p) return; $('#pb-title').value = p.title; $('#pb-body').value = p.text || ''; $('#pb-url').value = location.origin + '/bai/' + p.url.replace('#bai-', '') + '/'; $('#pb-img').value = p.img || p.img0 || ''; };
+    $('#pb-send').onclick = async () => {
+      const title = $('#pb-title').value.trim(), message = $('#pb-body').value.trim(), url = $('#pb-url').value.trim(), image = $('#pb-img').value.trim();
+      const m = $('#pb-msg'), btn = $('#pb-send');
+      if (title.length < 2 || message.length < 4) { m.className = 'text-xs text-red-600'; m.textContent = 'Vui lòng nhập tiêu đề và nội dung thông báo.'; return; }
+      if (!confirm('Gửi thông báo "' + title + '" tới toàn bộ điện thoại đã đăng ký?')) return;
+      btn.disabled = true; m.className = 'text-xs text-gray-500'; m.textContent = 'Đang gửi thông báo…';
+      try {
+        const rr = await fetch('/.netlify/functions/thong-bao', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey() }, body: JSON.stringify({ title, message, url, image }) });
+        const jj = await rr.json(); if (!rr.ok) throw new Error(jj.error || 'Lỗi gửi');
+        m.className = 'text-xs text-green-700 font-bold'; m.textContent = 'Đã gửi thành công' + (jj.recipients ? ` tới ${jj.recipients} thiết bị ✓` : ' ✓');
+        renderPbLog(jj.history);
+      } catch (er) { m.className = 'text-xs text-red-600'; m.textContent = er.message; }
+      finally { btn.disabled = false; }
+    };
     $('#sl-down').onclick = async () => { const m = $('#sl-msg'); m.className = 'text-xs text-gray-500'; m.textContent = 'Đang tạo bản sao lưu…';
       try { const rr = await fetch('/.netlify/functions/sao-luu', { headers: { 'x-admin-key': adminKey() }, cache: 'no-store' }); const txt = await rr.text(); const jj = JSON.parse(txt); if (!rr.ok) throw new Error(jj.error || 'Lỗi');
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = 'tanso-sao-luu-' + jj.at.slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
@@ -1755,26 +1779,29 @@
 </script>
 <script>
 /* ===== APP (PWA) + THÔNG BÁO ===== */
-window.TANSO_PUSH = { onesignalAppId: '' }; // điền App ID OneSignal để bật thông báo
+window.TANSO_PUSH = { onesignalAppId: '' }; // tự lấy từ Cloudflare (ONESIGNAL_APP_ID) hoặc điền trực tiếp tại đây
 (() => {
   const $ = q => document.querySelector(q);
   const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   const ua = navigator.userAgent;
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  let deferred = null;
+  let deferred = null, osLoaded = false, osOptedIn = false;
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
   const modal = $('#app-modal'), bar = $('#app-bar');
+  const isSubscribed = () => osOptedIn || ('Notification' in window && Notification.permission === 'granted');
   const refresh = () => {
     $('#app-installed').classList.toggle('hidden', !standalone);
     $('#app-install').classList.toggle('hidden', standalone || !deferred);
     $('#app-ios').classList.toggle('hidden', standalone || !isIOS);
     $('#app-other').classList.toggle('hidden', standalone || isIOS || !!deferred);
     const msg = $('#app-push-msg'), btn = $('#app-push');
-    if (!window.TANSO_PUSH.onesignalAppId) { btn.disabled = true; btn.classList.add('opacity-60'); msg.textContent = 'Chức năng thông báo đang được thôn chuẩn bị, sẽ mở trong vài ngày tới.'; }
-    else if (isIOS && !standalone) { btn.disabled = true; btn.classList.add('opacity-60'); msg.textContent = 'Trên iPhone, bà con cần cài app (Bước 1) và mở từ màn hình chính rồi mới bật được thông báo (iOS 16.4 trở lên).'; }
-    else if ('Notification' in window && Notification.permission === 'granted') { btn.textContent = 'Đã bật thông báo ✓'; btn.disabled = true; msg.textContent = 'Bà con sẽ nhận thông báo khi thôn có tin mới.'; }
-    else { btn.disabled = false; btn.classList.remove('opacity-60'); msg.textContent = 'Bấm nút rồi chọn "Cho phép" khi điện thoại hỏi.'; }
+    const id = window.TANSO_PUSH.onesignalAppId;
+    if (!id) { btn.disabled = true; btn.classList.add('opacity-60'); btn.textContent = '🔔 Nhận thông báo tin mới'; msg.textContent = 'Chức năng thông báo đang được thôn kết nối, sẽ tự động mở ngay khi hoàn tất cấu hình.'; }
+    else if (isIOS && !standalone) { btn.disabled = true; btn.classList.add('opacity-60'); btn.textContent = '🔔 Nhận thông báo tin mới'; msg.textContent = 'Trên iPhone, bà con cần cài app (Bước 1) và mở từ màn hình chính rồi mới bật được thông báo (iOS 16.4 trở lên).'; }
+    else if (isSubscribed()) { btn.textContent = 'Đã bật thông báo ✓'; btn.disabled = true; btn.classList.remove('opacity-60'); btn.classList.add('bg-green-700', 'hover:bg-green-700'); btn.classList.remove('bg-red-700', 'hover:bg-red-800'); msg.textContent = 'Bà con sẽ nhận thông báo ngay khi thôn có tin mới.'; }
+    else if ('Notification' in window && Notification.permission === 'denied') { btn.disabled = true; btn.classList.add('opacity-60'); btn.textContent = 'Trình duyệt đang chặn thông báo'; msg.textContent = 'Bà con bấm biểu tượng ổ khóa trên thanh địa chỉ → Thông báo → Cho phép, rồi tải lại trang.'; }
+    else { btn.disabled = false; btn.classList.remove('opacity-60'); btn.textContent = '🔔 Nhận thông báo tin mới'; msg.textContent = 'Bấm nút rồi chọn "Cho phép" khi điện thoại hỏi.'; }
   };
   const open = () => { refresh(); modal.classList.remove('hidden'); modal.classList.add('flex'); };
   const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
@@ -1782,21 +1809,52 @@ window.TANSO_PUSH = { onesignalAppId: '' }; // điền App ID OneSignal để b�
   const hideBar = () => { bar.classList.remove('show'); setTimeout(() => bar.classList.add('hidden'), 500); };
   $('#app-bar-x').addEventListener('click', () => { hideBar(); store.set('tanso-appbar', String(Date.now() + 7 * 864e5)); });
   const snoozed = () => { const v = store.get('tanso-appbar'); return v === 'off' ? false : (+v || 0) > Date.now(); };
-  let barShown = false; const showBar = () => { if (barShown || standalone || snoozed()) return; barShown = true; bar.classList.remove('hidden'); requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add('show'))); };
-  setTimeout(showBar, 20000); window.addEventListener('scroll', () => { if (scrollY > 600) showBar(); }, { passive: true });
+  let barShown = false;
+  const showBar = () => {
+    if (barShown || snoozed()) return;
+    if (standalone && (isSubscribed() || !window.TANSO_PUSH.onesignalAppId)) return;
+    barShown = true;
+    if (standalone && window.TANSO_PUSH.onesignalAppId && !isSubscribed()) {
+      bar.querySelector('[data-app-open] span:first-child').textContent = 'Bật thông báo tin mới';
+      bar.querySelector('[data-app-open] span:last-child').innerHTML = 'Nhận tin tức &amp; thông báo ngay lập tức · <u>Bật ngay</u>';
+    }
+    bar.classList.remove('hidden'); requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add('show')));
+  };
+  setTimeout(showBar, 12000); window.addEventListener('scroll', () => { if (scrollY > 450) showBar(); }, { passive: true });
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; refresh(); });
-  window.addEventListener('appinstalled', () => { deferred = null; hideBar(); refresh(); });
+  window.addEventListener('appinstalled', () => { deferred = null; refresh(); });
   $('#app-install').addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; refresh(); });
-  const id = window.TANSO_PUSH.onesignalAppId;
-  if (id) {
+  const initOneSignal = id => {
+    if (!id || osLoaded) return;
+    osLoaded = true;
+    window.TANSO_PUSH.onesignalAppId = id;
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     const sc = document.createElement('script'); sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer = true; document.head.appendChild(sc);
-    OneSignalDeferred.push(async OneSignal => { await OneSignal.init({ appId: id, serviceWorkerPath: 'sw.js', serviceWorkerParam: { scope: '/' }, allowLocalhostAsSecureOrigin: true }); });
-  }
+    OneSignalDeferred.push(async OneSignal => {
+      try {
+        await OneSignal.init({ appId: id, serviceWorkerPath: 'sw.js', serviceWorkerParam: { scope: '/' }, allowLocalhostAsSecureOrigin: true });
+        osOptedIn = !!OneSignal.User?.PushSubscription?.optedIn;
+        OneSignal.User?.PushSubscription?.addEventListener?.('change', e => { osOptedIn = !!e?.current?.optedIn; refresh(); });
+      } catch (e) {}
+      refresh();
+    });
+    refresh();
+  };
+  if (window.TANSO_PUSH.onesignalAppId) initOneSignal(window.TANSO_PUSH.onesignalAppId);
+  else fetch('/.netlify/functions/thong-bao', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { if (d && d.appId) initOneSignal(d.appId); }).catch(() => {});
   $('#app-push').addEventListener('click', () => {
+    const id = window.TANSO_PUSH.onesignalAppId;
     if (!id) return;
+    const btn = $('#app-push'), msg = $('#app-push-msg');
+    btn.disabled = true; msg.textContent = 'Đang mở hộp thoại xin quyền thông báo…';
     (window.OneSignalDeferred = window.OneSignalDeferred || []).push(async OneSignal => {
-      try { await OneSignal.Notifications.requestPermission(); await OneSignal.User.PushSubscription.optIn(); } catch (e) {}
+      try {
+        await OneSignal.Notifications.requestPermission();
+        await OneSignal.User.PushSubscription.optIn();
+        osOptedIn = !!OneSignal.User?.PushSubscription?.optedIn || (Notification.permission === 'granted');
+      } catch (e) {
+        if ('Notification' in window) { try { await Notification.requestPermission(); } catch (e2) {} }
+      }
       refresh();
     });
   });
