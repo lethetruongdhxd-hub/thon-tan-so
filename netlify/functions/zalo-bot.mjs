@@ -610,6 +610,7 @@ export default async (req, context) => {
     const targets = (await store.get('targets', { type: 'json' })) || [];
     const seen = (await store.get('seen', { type: 'json' })) || [];
     const lastAiErr = (await store.get('last_ai_err', { type: 'json' })) || null;
+    const lastWebhook = (await store.get('last_webhook', { type: 'json' })) || null;
     const envIds = clean(process.env.ZALO_CHAT_IDS, 400).split(',').map(s => s.trim()).filter(Boolean);
     let bot = null, webhook = null;
     if (token) {
@@ -617,7 +618,7 @@ export default async (req, context) => {
       if (me.ok) bot = me.data.result || me.data;
       if (wh.ok) webhook = wh.data.result || wh.data;
     }
-    return json({ hasToken: !!token, hasAI: !!(typeof __env !== 'undefined' && __env?.AI), bot, webhook, targets, seen, lastAiErr, envIds, docsCount: KB_DOCS.length, webhookUrl: SITE + '/.netlify/functions/zalo-bot' });
+    return json({ hasToken: !!token, hasAI: !!(typeof __env !== 'undefined' && __env?.AI), bot, webhook, targets, seen, lastAiErr, lastWebhook, envIds, docsCount: KB_DOCS.length, webhookUrl: SITE + '/.netlify/functions/zalo-bot' });
   }
 
   if (req.method === 'POST') {
@@ -680,29 +681,41 @@ export default async (req, context) => {
     const next = [{ id: chatId, label: chatName, type: chatType, sender: senderName, text: safeSlice(text, 120), at: new Date().toISOString() }, ...seen.filter(x => x.id !== chatId)].slice(0, 30);
     await store.setJSON('seen', next);
 
-    // Trả lời thông minh (AI-First + nhớ ngữ cảnh 6 lượt gần nhất + trạng thái đang nhập + chạy nền waitUntil tránh Zalo timeout)
+    // Trả lời thông minh đồng bộ (tránh Cloudflare hủy Workers AI khi đóng response trong waitUntil) + ghi log last_webhook
     if (token && text) {
-      const work = (async () => {
+      const meta = {};
+      const qClean = stripMention(text);
+      const logRec = { at: new Date().toISOString(), chatId, chatType, q: safeSlice(qClean, 120), hasAI: !!(typeof __env !== 'undefined' && __env?.AI) };
+      try {
         await zcall(token, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
         const memKey = 'mem/' + chatId.slice(0, 80);
-        const qClean = stripMention(text);
         const fullInput = quoteTxt ? `${qClean}\n[Đang trả lời trích dẫn: "${quoteTxt}"]` : qClean;
         const isReset = /^(\/moi|\/reset|xoa tri nho|bat dau lai)$/i.test(nv(qClean));
         const history = isReset ? [] : ((await store.get(memKey, { type: 'json' })) || []);
-        const meta = {};
         const reply = await answerSmart(fullInput, chatId, chatType, senderName, history, meta);
-        await zcall(token, 'sendMessage', { chat_id: chatId, text: safeSlice(reply, 1980) });
-        if (meta.errs?.length) {
-          await store.setJSON('last_ai_err', { at: new Date().toISOString(), chatId, chatType, q: safeSlice(qClean, 120), errs: meta.errs }).catch(() => {});
+        logRec.model = meta.model || '';
+        logRec.replyLen = reply ? reply.length : 0;
+        if (meta.errs?.length) logRec.errs = meta.errs.slice(0, 6);
+        if (meta.cfErrs?.length) logRec.cfErrs = meta.cfErrs.slice(0, 4);
+        let sendRes = await zcall(token, 'sendMessage', { chat_id: chatId, text: safeSlice(reply, 1950) });
+        if (!sendRes.ok && reply && reply.length > 900) {
+          sendRes = await zcall(token, 'sendMessage', { chat_id: chatId, text: safeSlice(reply, 900) });
+        }
+        logRec.sendOk = sendRes.ok;
+        logRec.sendStatus = sendRes.status;
+        if (!sendRes.ok) logRec.sendErr = String(sendRes.data?.description || sendRes.data?.message || JSON.stringify(sendRes.data || {})).slice(0, 180);
+        if (meta.errs?.length && !meta.model) {
+          await store.setJSON('last_ai_err', { at: logRec.at, chatId, chatType, q: logRec.q, errs: meta.errs, cfErrs: meta.cfErrs || [] }).catch(() => {});
         }
         if (isReset) await store.setJSON(memKey, []);
         else if (qClean && reply && !meta.fallback && !has(qClean, '/layid', 'chat_id')) {
           const nextMem = [...history.filter(t => t?.u && t?.b && !String(t.b).startsWith('🔎')).slice(-5), { u: safeSlice(qClean, 500), b: safeSlice(reply, 700) }];
           await store.setJSON(memKey, nextMem);
         }
-      })();
-      if (context?.waitUntil) context.waitUntil(work);
-      else await work;
+      } catch (e) {
+        logRec.crash = String(e?.message || e).slice(0, 200);
+      }
+      await store.setJSON('last_webhook', logRec).catch(() => {});
     }
     return json({ ok: true });
   }
