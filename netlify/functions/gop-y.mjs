@@ -13,6 +13,33 @@ const maskPhones = s => s.replace(/(\+?84|0)[\s.\-]?\d(?:[\s.\-]?\d){7,9}/g, '**
 const summary = nd => { const t = maskPhones(nd.replace(/\s+/g, ' ').trim()); return t.length > 160 ? t.slice(0, 157).replace(/\s+\S*$/, '') + '…' : t; };
 const isAdmin = req => { const k = process.env.GOPY_ADMIN_KEY; return !!k && req.headers.get('x-admin-key') === k; };
 const vnDate = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(2, 10).replace(/-/g, '');
+const vnTime = () => { const d = new Date(Date.now() + 7 * 3600e3); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} ${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`; };
+
+const notifyZalo = async (rec) => {
+  const token = clean(process.env.ZALO_BOT_TOKEN, 160);
+  if (!token) return;
+  try {
+    const zstore = getStore({ name: 'zalo-bot', consistency: 'strong' });
+    const saved = (await zstore.get('targets', { type: 'json' })) || [];
+    const envIds = clean(process.env.ZALO_CHAT_IDS, 400).split(',').map(s => s.trim()).filter(Boolean);
+    const ids = [...new Set([...saved.map(x => x.id).filter(Boolean), ...envIds])];
+    if (!ids.length) return;
+    const lines = [
+      '📩 GÓP Ý MỚI TỪ BÀ CON THÔN TÂN SỞ',
+      `• Mã phiếu: ${rec.id} (${vnTime()})`,
+      `• Phân loại: ${rec.loai}`,
+      `• Người gửi: ${rec.ten || 'Không ghi'}${rec.sdt ? ' · SĐT: ' + rec.sdt : ''}`,
+      `• Nội dung:\n${rec.nd.slice(0, 1400)}`,
+      '👉 Xem & cập nhật xử lý: https://www.tanso.ap.vn/#gop-y',
+    ];
+    const text = lines.join('\n').slice(0, 1950);
+    await Promise.allSettled(ids.map(chat_id => fetch(`https://bot-api.zaloplatforms.com/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({ chat_id, text }),
+    })));
+  } catch (e) {}
+};
 
 export default async (req) => {
   const store = getStore({ name: 'gop-y', consistency: 'strong' });
@@ -34,6 +61,7 @@ export default async (req) => {
     const id = `GY-${vnDate()}-${Math.floor(1000 + Math.random() * 9000)}`;
     const rec = { id, created: now, updated: now, loai: LOAI.includes(d.loai) ? d.loai : 'Việc khác', ten: clean(d.ten, 80), sdt: clean(d.sdt, 20), nd, tomTat: summary(nd), status: STATUSES[0], reply: '', history: [{ status: STATUSES[0], at: now }] };
     await store.setJSON(id, rec);
+    await notifyZalo(rec);
     return json({ ok: true, id, status: rec.status, created: now });
   }
 
