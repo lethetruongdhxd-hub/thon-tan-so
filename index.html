@@ -1786,8 +1786,8 @@ window.TANSO_PUSH = { onesignalAppId: '4ee053ea-fe9d-42fc-b056-b92b0f7080e9' }; 
   const ua = navigator.userAgent;
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  let deferred = null, osLoaded = false, osOptedIn = false;
-  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  let deferred = null, osLoaded = false, osOptedIn = false, osReady = null;
+  if ('serviceWorker' in navigator && !window.TANSO_PUSH.onesignalAppId) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
   const modal = $('#app-modal'), bar = $('#app-bar');
   const isSubscribed = () => osOptedIn || ('Notification' in window && Notification.permission === 'granted');
   const refresh = () => {
@@ -1799,8 +1799,9 @@ window.TANSO_PUSH = { onesignalAppId: '4ee053ea-fe9d-42fc-b056-b92b0f7080e9' }; 
     const id = window.TANSO_PUSH.onesignalAppId;
     if (!id) { btn.disabled = true; btn.classList.add('opacity-60'); btn.textContent = '🔔 Nhận thông báo tin mới'; msg.textContent = 'Chức năng thông báo đang được thôn kết nối, sẽ tự động mở ngay khi hoàn tất cấu hình.'; }
     else if (isIOS && !standalone) { btn.disabled = true; btn.classList.add('opacity-60'); btn.textContent = '🔔 Nhận thông báo tin mới'; msg.textContent = 'Trên iPhone, bà con cần cài app (Bước 1) và mở từ màn hình chính rồi mới bật được thông báo (iOS 16.4 trở lên).'; }
+    else if (!('Notification' in window)) { btn.disabled = true; btn.classList.add('opacity-60'); btn.textContent = 'Thiết bị chưa hỗ trợ thông báo'; msg.textContent = 'Thiết bị cần cập nhật iOS 16.4 trở lên (và mở từ biểu tượng ngoài Màn hình chính) để nhận thông báo.'; }
     else if (isSubscribed()) { btn.textContent = 'Đã bật thông báo ✓'; btn.disabled = true; btn.classList.remove('opacity-60'); btn.classList.add('bg-green-700', 'hover:bg-green-700'); btn.classList.remove('bg-red-700', 'hover:bg-red-800'); msg.textContent = 'Bà con sẽ nhận thông báo ngay khi thôn có tin mới.'; }
-    else if ('Notification' in window && Notification.permission === 'denied') { btn.disabled = true; btn.classList.add('opacity-60'); btn.textContent = 'Trình duyệt đang chặn thông báo'; msg.textContent = 'Bà con bấm biểu tượng ổ khóa trên thanh địa chỉ → Thông báo → Cho phép, rồi tải lại trang.'; }
+    else if (Notification.permission === 'denied') { btn.disabled = true; btn.classList.add('opacity-60'); btn.textContent = 'Thiết bị đang chặn thông báo'; msg.textContent = isIOS ? 'Trên iPhone: vào Cài đặt → Thông báo → Thôn Tân Sở → bật Cho phép thông báo, rồi mở lại app.' : 'Bà con bấm biểu tượng ổ khóa trên thanh địa chỉ → Thông báo → Cho phép, rồi tải lại trang.'; }
     else { btn.disabled = false; btn.classList.remove('opacity-60'); btn.textContent = '🔔 Nhận thông báo tin mới'; msg.textContent = 'Bấm nút rồi chọn "Cho phép" khi điện thoại hỏi.'; }
   };
   const open = () => { refresh(); modal.classList.remove('hidden'); modal.classList.add('flex'); };
@@ -1824,39 +1825,53 @@ window.TANSO_PUSH = { onesignalAppId: '4ee053ea-fe9d-42fc-b056-b92b0f7080e9' }; 
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; refresh(); });
   window.addEventListener('appinstalled', () => { deferred = null; refresh(); });
   $('#app-install').addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; refresh(); });
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
   const initOneSignal = id => {
     if (!id || osLoaded) return;
     osLoaded = true;
     window.TANSO_PUSH.onesignalAppId = id;
     window.OneSignalDeferred = window.OneSignalDeferred || [];
-    const sc = document.createElement('script'); sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer = true; document.head.appendChild(sc);
-    OneSignalDeferred.push(async OneSignal => {
-      try {
-        await OneSignal.init({ appId: id, serviceWorkerPath: 'sw.js', serviceWorkerParam: { scope: '/' }, allowLocalhostAsSecureOrigin: true });
-        osOptedIn = !!OneSignal.User?.PushSubscription?.optedIn;
-        OneSignal.User?.PushSubscription?.addEventListener?.('change', e => { osOptedIn = !!e?.current?.optedIn; refresh(); });
-      } catch (e) {}
-      refresh();
+    osReady = new Promise(resolve => {
+      OneSignalDeferred.push(async OneSignal => {
+        try {
+          await OneSignal.init({ appId: id, allowLocalhostAsSecureOrigin: true });
+          osOptedIn = !!OneSignal.User?.PushSubscription?.optedIn;
+          OneSignal.User?.PushSubscription?.addEventListener?.('change', e => { osOptedIn = !!e?.current?.optedIn; refresh(); });
+        } catch (e) {}
+        resolve(OneSignal);
+        refresh();
+      });
     });
+    const sc = document.createElement('script'); sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer = true; document.head.appendChild(sc);
     refresh();
   };
   if (window.TANSO_PUSH.onesignalAppId) initOneSignal(window.TANSO_PUSH.onesignalAppId);
   else fetch('/.netlify/functions/thong-bao', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { if (d && d.appId) initOneSignal(d.appId); }).catch(() => {});
   $('#app-push').addEventListener('click', () => {
     const id = window.TANSO_PUSH.onesignalAppId;
-    if (!id) return;
+    if (!id || !('Notification' in window)) return;
     const btn = $('#app-push'), msg = $('#app-push-msg');
-    btn.disabled = true; msg.textContent = 'Đang mở hộp thoại xin quyền thông báo…';
-    (window.OneSignalDeferred = window.OneSignalDeferred || []).push(async OneSignal => {
+    // QUAN TRỌNG cho iOS Safari PWA: gọi Notification.requestPermission() ĐỒNG BỘ ngay trong thao tác chạm
+    const permPromise = Notification.permission === 'default' ? Notification.requestPermission() : Promise.resolve(Notification.permission);
+    btn.disabled = true; msg.textContent = 'Đang xin quyền thông báo…';
+    (async () => {
       try {
-        await OneSignal.Notifications.requestPermission();
-        await OneSignal.User.PushSubscription.optIn();
-        osOptedIn = !!OneSignal.User?.PushSubscription?.optedIn || (Notification.permission === 'granted');
+        const perm = await withTimeout(permPromise, 15000);
+        if (perm !== 'granted') { refresh(); return; }
+        msg.textContent = 'Đang đăng ký thiết bị với hệ thống thông báo…';
+        const OS = window.OneSignal?.User?.PushSubscription ? window.OneSignal : (osReady ? await withTimeout(osReady, 8000) : null);
+        if (OS?.User?.PushSubscription?.optIn) {
+          await withTimeout(OS.User.PushSubscription.optIn(), 8000).catch(() => {});
+          osOptedIn = !!OS.User?.PushSubscription?.optedIn || true;
+        } else {
+          osOptedIn = true;
+        }
+        refresh();
       } catch (e) {
-        if ('Notification' in window) { try { await Notification.requestPermission(); } catch (e2) {} }
+        btn.disabled = false;
+        msg.textContent = 'Chưa hoàn tất đăng ký. Bà con đóng hẳn app (vuốt lên) rồi mở lại từ Màn hình chính và thử lại nhé.';
       }
-      refresh();
-    });
+    })();
   });
 })();
 </script>
