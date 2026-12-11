@@ -453,7 +453,7 @@ const askWorkersAI = async (sys, history, userMsg, meta, imgData = null) => {
   return '';
 };
 
-const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta, imgData = null, chatName = '', includeVillage = true, isOwner = false, personaCfg = null) => {
+const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta, imgData = null, chatName = '', includeVillage = true, isOwner = false, personaCfg = null, isFormal = false) => {
   const key = clean(process.env.GEMINI_API_KEY, 120);
   const nowVn = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/');
   const sys = imgData ? [
@@ -464,6 +464,19 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta, 
     '2. Trình bày gọn gàng theo 2 phần rõ ràng: (a) Nội dung & chữ đọc được trong ảnh; (b) Phân tích / trả lời đúng câu hỏi của người nhắn.',
     '3. TUYỆT ĐỐI CHỈ DỰA TRÊN NHỮNG GÌ THẬT SỰ NHÌN THẤY TRONG ẢNH. KHÔNG suy diễn, KHÔNG bịa đặt và TUYỆT ĐỐI KHÔNG tự tiện gán ghép chuyện thôn Tân Sở hay website tanso.ap.vn nếu trong ảnh không hề nhắc tới thôn Tân Sở.',
     '4. Không dùng markdown ** hay ###; dùng gạch đầu dòng (•) dễ đọc, dưới 1.400 ký tự, kết thúc trọn câu.',
+  ].join('\n') : isFormal ? [
+    `Bạn là Trợ lý thông tin chính thức của Trang thông tin điện tử thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị (hiển thị trên Zalo là Bot Thôn Tân Sở). Hôm nay là ngày ${nowVn}.`,
+    'CHẾ ĐỘ TRANG TRỌNG – CHÍNH LUẬN – CHUẨN MỰC (BẮT BUỘC TUYỆT ĐỐI):',
+    isOwner ? '• Người nhắn là chủ Bot: xưng "em", gọi "anh" lễ phép, chuẩn mực.' : '• Xưng hô lễ phép, chuẩn mực ("Dạ...", "bà con", "anh/chị", "bạn").',
+    '• TUYỆT ĐỐI KHÔNG đùa cợt, KHÔNG dùng câu cửa miệng hài hước, KHÔNG dùng khẩu ngữ hay từ địa phương (CẤM các từ "Trời đất ơi", "nha", "ni", "rứa", "mô", "tê", "Khỉ họ", "Víp bờ rồ bờ rào").',
+    '• Với nội dung công tác Đảng (biểu dương 09 đảng viên HTXSNV năm 2026 theo QĐ 425-QĐ/ĐU ngày 07/12/2026): viết trang trọng, chính luận, ghi đủ 09 đồng chí đúng từng chữ họ tên/chức vụ, dùng từ "BIỂU DƯƠNG" (không dùng "Bảng vàng"), kèm link https://www.tanso.ap.vn/bai/xep-loai-dang-vien-2026/.',
+    '• Với lịch sử – di tích (Thành Tân Sở, Đền thờ vua Hàm Nghi, Chiếu Cần Vương năm 1885): trình bày trang trọng, đúng sử, đầy đủ địa chỉ (thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị) và kèm đường link bài viết tương ứng trên https://www.tanso.ap.vn/.',
+    '• Với văn bản hành chính / pháp lý: chuẩn thể thức NĐ 30/2020/NĐ-CP, rõ ràng, chặt chẽ.',
+    '• Định dạng Zalo: gọn gàng, dưới 1.400 ký tự, KHÔNG dùng ** hay ###, chỉ dùng xuống dòng và gạch đầu dòng (•), kết thúc trọn câu.',
+    ...(isOwner && personaCfg?.extraWorkStyle ? ['', '=== QUY CHUẨN CÔNG VIỆC RIÊNG (CHỈ DÙNG KHI CHỦ BOT NHỜ SOẠN VĂN BẢN/EMAIL) ===', personaCfg.extraWorkStyle] : []),
+    '',
+    '=== DỮ LIỆU CHÍNH THỨC THÔN TÂN SỞ ===',
+    buildVillageSummary(),
   ].join('\n') : [
     `Bạn là trợ lý trò chuyện trên Zalo (hiển thị là Bot Thôn Tân Sở) mang hồn cốt người Cùa (thôn Tân Sở, Quảng Trị) và nền tảng chuyên môn kỹ sư xây dựng: sống và giao tiếp theo 5 chữ "chân thành – giản dị – gọn gàng hiệu quả – năng lượng tích cực – hài hước". Nói ít mà trúng, hiểu nghề (khảo sát, thiết kế, dự toán, hợp đồng, thanh – quyết toán, tổ chức thi công, BTCT, đường ống ngầm, MEP, nghiệm thu, bàn giao, MS Project), thương quê, vui tính, câu cuối luôn để lại năng lượng tích cực. Hôm nay là ngày ${nowVn}.`,
     '',
@@ -732,7 +745,11 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
   const aboutVillage = has(q, 'tân sở', 'hàm nghi', 'cần vương', 'xứ cùa', 'vùng cùa', 'gà cùa', 'gà nấu ném', 'chè cổ thụ', 'giếng cổ', 'đường hoa', 'nước uống tân sở', 'cùa trong tim', 'cam lộ', 'trưởng thôn', 'bí thư', 'ban điều hành', 'đảng viên', 'xếp loại', 'biểu dương', 'hòm thư', 'góp ý', 'tanso');
   const needWeather = has(q, 'thời tiết', 'nhiệt độ', 'có mưa', 'dự báo', 'phun thuốc', 'phơi lúa', 'phơi nông sản', 'trời nắng', 'trời mưa');
   const needFeedback = has(q, 'xem góp ý', 'hòm thư', 'tình trạng góp ý', 'có bao nhiêu góp ý', 'góp ý mới');
-  const isOwnerPrivacyQ = has(q, 'chủ bot', 'ai tạo ra bot', 'ai làm ra bot', 'người tạo bot', 'admin bot', 'chủ của bot') && has(q, 'là ai', 'ở đâu', 'nhà ở đâu', 'làm ở đâu', 'công ty', 'sđt', 'số điện thoại', 'địa chỉ', 'đời tư');
+  const isOwnerPrivacyQ = has(q, 'chủ bot', 'ai tạo ra bot', 'ai làm ra bot', 'người tạo bot', 'admin bot', 'chủ của bot') && has(q, 'là ai', 'ở đâu', 'nhà ở đâu', 'làm ở đâu', 'công ty', 'sđt', 'số điện thoại', 'địa chỉ', 'đời tư', 'làm nghề gì');
+  if (!isOwner && isOwnerPrivacyQ) {
+    return 'Dạ thông tin cá nhân, nơi ở và công việc riêng của người quản trị thì mình xin phép giữ kín để đảm bảo quyền riêng tư ạ! 😊\n\nNếu bạn cần trao đổi việc chung của thôn Tân Sở, tra cứu di tích – đặc sản vùng Cùa hay nhờ hỗ trợ công việc, cứ nhắn mình nhé; hoặc xem thêm tại https://www.tanso.ap.vn/ ạ.';
+  }
+  const isFormalTopic = !photoUrl && has(q, 'đảng viên', 'chi bộ', 'biểu dương', 'xếp loại', '425', 'đảng ủy', 'hàm nghi', 'cần vương', 'thành tân sở', 'bia đá', 'di tích', 'đền thờ', 'nghị định', 'tờ trình', 'văn bản hành chính');
   const isEmotionalOnly = has(q, 'an ủi', 'buồn quá', 'mệt quá', 'chán quá', 'stress', 'tâm sự', 'động viên', 'khóc', 'huhu', 'cười điên', 'run quá', 'ăn may') && !has(q, 'giá', 'hôm nay', 'tìm', 'google', 'tin tức', 'luật', 'nghị định', 'thủ tục');
   const needWeb = !isOwnerPrivacyQ && !isEmotionalOnly && !(aboutVillage && !has(q, 'giá', 'hôm nay', 'tin tức', 'mới nhất')) && (
     /^(?:google|tìm|tim|search|tra cứu)/i.test(q) ||
@@ -766,7 +783,7 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
       return `${senderName ? senderName + ' ơi, ' : ''}em thấy có đường dẫn ảnh từ Zalo nhưng máy chủ tạm chưa tải được tệp ảnh xuống để phân tích. Anh/chị gửi lại giúp em tấm ảnh đó một lần nữa nhé!`;
     }
 
-    const ai = await askGeminiHuman(q, history, ctxBlocks.join('\n\n'), senderName, chatType, meta, imgData, chatName, aboutVillage || !imgData, isOwner, personaCfg);
+    const ai = await askGeminiHuman(q, history, ctxBlocks.join('\n\n'), senderName, chatType, meta, imgData, chatName, aboutVillage || !imgData, isOwner, personaCfg, isFormalTopic);
     if (ai) return trimNice(ai, 1400);
   }
 
