@@ -492,9 +492,62 @@ const STOPW = new Set('la gi cua va cho toi voi cac nhung mot co khong the nao v
 
 const stripMention = raw => {
   let s = clean(raw, 500);
-  s = s.replace(/^@(?:bot\s*th[oô]n\s*t[aâ]n\s*s[oở]|bot\.ejrncpqk|bot[^\s,.:;!?]*)\s*[,.:;-]*\s*/i, '');
+  s = s.replace(/@(?:bot\s*th[oô]n\s*t[aâ]n\s*s[oở]|bot\.ejrncpqk)\b\s*[,.:;-]*/gi, ' ');
+  s = s.replace(/^@bot[^\s,.:;!?]*\s*[,.:;-]*\s*/i, '');
   s = s.replace(/^bot\s*th[oô]n\s*t[aâ]n\s*s[oở]\s*[,.:;-]*\s*/i, '');
-  return s.trim();
+  return s.replace(/\s+/g, ' ').trim();
+};
+
+const vnClock = () => {
+  const d = new Date(Date.now() + 7 * 3600e3);
+  return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+};
+
+const extractPhotoUrl = (body, msg) => {
+  const cands = [
+    msg?.photo_url,
+    typeof msg?.photo === 'string' ? msg.photo : msg?.photo?.url,
+    msg?.image_url,
+    msg?.reply_to_message?.photo_url,
+    typeof msg?.reply_to_message?.photo === 'string' ? msg.reply_to_message.photo : msg?.reply_to_message?.photo?.url,
+    msg?.quote?.photo_url,
+    body?.photo_url,
+  ];
+  const atts = Array.isArray(msg?.attachments) ? msg.attachments : (Array.isArray(body?.attachments) ? body.attachments : []);
+  for (const a of atts) {
+    if (a?.payload?.url) cands.push(a.payload.url);
+    if (a?.url) cands.push(a.url);
+    if (a?.payload?.thumbnail) cands.push(a.payload.thumbnail);
+  }
+  const hit = cands.find(u => typeof u === 'string' && /^https?:\/\//i.test(u.trim()));
+  return hit ? hit.trim() : '';
+};
+
+const toBase64 = (buf) => {
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + step));
+  }
+  return btoa(bin);
+};
+
+const fetchImageData = async (url) => {
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 7500);
+  try {
+    const r = await fetch(url, { signal: ctl.signal, headers: { 'User-Agent': 'ThonTanSoBot/1.0 (https://www.tanso.ap.vn)' } });
+    if (!r.ok) return null;
+    const len = +(r.headers.get('content-length') || 0);
+    if (len > 4_500_000) return null;
+    const buf = await r.arrayBuffer();
+    if (!buf.byteLength || buf.byteLength > 4_500_000) return null;
+    const ct = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const mimeType = /^image\/(jpeg|jpg|png|webp|gif)$/.test(ct) ? (ct === 'image/jpg' ? 'image/jpeg' : ct) : 'image/jpeg';
+    const base64 = toBase64(buf);
+    return { mimeType, base64, dataUri: `data:${mimeType};base64,${base64}` };
+  } catch (e) { return null; } finally { clearTimeout(tm); }
 };
 
 const fmtPerson = r => {
@@ -710,18 +763,45 @@ const safeSlice = (s, n) => {
   return Array.from(wf).slice(0, n).join('');
 };
 
-const askWorkersAI = async (sys, history, userMsg, meta) => {
+const askWorkersAI = async (sys, history, userMsg, meta, imgData = null) => {
   const ai = (typeof __env !== 'undefined' ? __env?.AI : null);
   if (!ai || typeof ai.run !== 'function') return '';
   const vnSys = sys + '\nBẮT BUỘC NGÔN NGỮ: Viết 100% tiếng Việt tự nhiên, ấm áp như người Việt trò chuyện thật trên Zalo (xưng "mình – bạn" hoặc "em – anh/chị", tránh văn dịch máy kiểu "Tôi rất tiếc khi biết...", tuyệt đối không chen chữ Nga/Trung/Anh).';
-  const messages = [{ role: 'system', content: vnSys }];
-  for (const turn of (history || []).slice(-6)) {
+  const baseMsgs = [{ role: 'system', content: vnSys }];
+  for (const turn of (history || []).slice(-8)) {
     if (turn?.u && turn?.b && !String(turn.b).startsWith('🔎 Kết quả tìm thấy:')) {
-      messages.push({ role: 'user', content: safeSlice(turn.u, 500) });
-      messages.push({ role: 'assistant', content: safeSlice(turn.b, 700) });
+      const who = turn.s ? `[${safeSlice(turn.s, 60)}${turn.t ? ' lúc ' + turn.t : ''}${turn.img ? ' · có gửi ảnh' : ''}]: ` : '';
+      baseMsgs.push({ role: 'user', content: who + safeSlice(turn.u, 500) });
+      baseMsgs.push({ role: 'assistant', content: safeSlice(turn.b, 700) });
     }
   }
-  messages.push({ role: 'user', content: safeSlice(userMsg, 2800) });
+  const runCf = async (m, messages) => {
+    const res = await ai.run(m, { messages, max_tokens: 900, temperature: 0.55 });
+    let txt = String(res?.response || res?.choices?.[0]?.message?.content || '').trim();
+    if (!txt) return '';
+    txt = txt.replace(/\*\*(.*?)\*\*/g, '$1').replace(/^#{1,4}\s+/gm, '').trim();
+    if (meta) { meta.model = 'cf:' + m; meta.finishReason = 'STOP'; }
+    return txt;
+  };
+  if (imgData?.dataUri) {
+    const visionModels = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.2-11b-vision-instruct'];
+    for (const m of visionModels) {
+      for (const imgPart of [
+        { type: 'image_url', image_url: { url: imgData.dataUri } },
+        { type: 'image_url', image_url: imgData.dataUri },
+      ]) {
+        try {
+          const messages = [...baseMsgs, { role: 'user', content: [{ type: 'text', text: safeSlice(userMsg, 2200) }, imgPart] }];
+          const txt = await runCf(m, messages);
+          if (txt) return txt;
+        } catch (e) {
+          if (meta) { (meta.cfErrs ||= []).push(`${m}:vision:${String(e?.message || e).slice(0, 80)}`); }
+        }
+      }
+    }
+    return '';
+  }
+  const messages = [...baseMsgs, { role: 'user', content: safeSlice(userMsg, 2800) }];
   const cfModels = [
     '@cf/meta/llama-4-scout-17b-16e-instruct',
     '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
@@ -729,12 +809,8 @@ const askWorkersAI = async (sys, history, userMsg, meta) => {
   ];
   for (const m of cfModels) {
     try {
-      const res = await ai.run(m, { messages, max_tokens: 900, temperature: 0.55 });
-      let txt = String(res?.response || res?.choices?.[0]?.message?.content || '').trim();
-      if (!txt) continue;
-      txt = txt.replace(/\*\*(.*?)\*\*/g, '$1').replace(/^#{1,4}\s+/gm, '').trim();
-      if (meta) { meta.model = 'cf:' + m; meta.finishReason = 'STOP'; }
-      return txt;
+      const txt = await runCf(m, messages);
+      if (txt) return txt;
     } catch (e) {
       if (meta) { (meta.cfErrs ||= []).push(`${m}:${String(e?.message || e).slice(0, 80)}`); }
     }
@@ -742,7 +818,7 @@ const askWorkersAI = async (sys, history, userMsg, meta) => {
   return '';
 };
 
-const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) => {
+const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta, imgData = null, chatName = '') => {
   const key = clean(process.env.GEMINI_API_KEY, 120);
   const nowVn = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/');
   const sys = [
@@ -752,24 +828,33 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
     '2. Khi người dùng tâm sự, mệt mỏi, bức xúc, bị sếp mắng, cần an ủi hoặc nói chuyện công việc/đời sống cá nhân: hãy lắng nghe, đồng cảm chân thành, an ủi đúng trọng tâm và gợi mở hướng tháo gỡ thực tế nếu phù hợp. TUYỆT ĐỐI KHÔNG mở đầu máy móc kiểu "Chào bà con, em là Trợ lý AI...", và TUYỆT ĐỐI KHÔNG tự tiện nhắc chuyện thôn Tân Sở hay số điện thoại Trưởng thôn khi câu chuyện không liên quan tới thôn.',
     '3. Khi người dùng hỏi kiến thức, công việc, pháp lý, nông nghiệp, giá cả, tin tức hoặc nhờ soạn thảo: trả lời rõ ràng, đầy đủ ý, có chiều sâu, sát thực tế Việt Nam; tận dụng dữ liệu tìm kiếm trực tuyến mới nhất đính kèm (nếu có) và giữ lại 1–2 nguồn đáng tin cậy khi cần.',
     '4. Khi người dùng hỏi về thôn Tân Sở (xã Cam Lộ, Quảng Trị), cán bộ thôn, số liệu, 09 đảng viên HTXSNV 2026, bài viết, ca khúc Cùa Trong Tim, thời tiết Cam Lộ hay hòm thư góp ý: dùng CHÍNH XÁC tuyệt đối dữ liệu thôn đính kèm và kèm đường link https://www.tanso.ap.vn/... tương ứng.',
-    '5. Hình thức tin nhắn Zalo: viết trọn vẹn, tự nhiên, gọn gàng, dễ đọc (khoảng 3–6 đoạn vừa phải, dưới 1400 ký tự), KHÔNG dùng ký tự markdown ** hay ###; chỉ dùng xuống dòng, gạch đầu dòng (•) và biểu tượng vừa phải.',
+    '5. NHẬN DIỆN NGƯỜI NHẮN TRONG NHÓM ZALO: Luôn xem kỹ tên người đang nhắn ở dòng [Người ĐANG nhắn hiện tại: ...] và tên từng người ở các lượt trước [Tên lúc HH:mm]. Xưng hô, gọi đúng tên người nhắn tự nhiên khi phù hợp (ví dụ "Anh Huy ơi...", "Theo ý anh Trường lúc nãy..."). Nếu có người hỏi ai vừa nhắn, trả lời chính xác theo tên có trong lịch sử. Tuyệt đối KHÔNG nói "mình không biết bạn là ai" khi đã có tên người nhắn.',
+    '6. ĐỌC VÀ PHÂN TÍCH HÌNH ẢNH: Khi có ảnh đính kèm, hãy quan sát thật kỹ chi tiết trong ảnh (chữ viết, giao diện ứng dụng/mạng xã hội, văn bản, cảnh vật, sản phẩm...) để trả lời chính xác, cụ thể theo câu hỏi của người nhắn.',
+    '7. TRUNG THỰC VỀ GIỚI HẠN NỀN TẢNG ZALO: Zalo Bot Platform hiện chưa cấp dữ liệu sự kiện thả tim/cảm xúc (reaction) và không chuyển tin nhắn nhóm không gắn thẻ @Bot. Nếu ai hỏi "ai đã thả tim tin nhắn trong nhóm Zalo", hãy giải thích nhẹ nhàng, thẳng thắn là Zalo chưa mở quyền cho Bot xem danh sách người thả tim, tuyệt đối không bịa đặt tên.',
+    '8. Hình thức tin nhắn Zalo: viết trọn vẹn, tự nhiên, gọn gàng, dễ đọc (khoảng 3–6 đoạn vừa phải, dưới 1400 ký tự), KHÔNG dùng ký tự markdown ** hay ###; chỉ dùng xuống dòng, gạch đầu dòng (•) và biểu tượng vừa phải.',
     '',
     '=== DỮ LIỆU THAM KHẢO THÔN TÂN SỞ (CHỈ DÙNG KHI NGƯỜI DÙNG HỎI LIÊN QUAN) ===',
     buildVillageSummary(),
   ].join('\n');
 
   const contents = [];
-  for (const turn of (history || []).slice(-6)) {
+  for (const turn of (history || []).slice(-8)) {
     if (turn?.u && turn?.b && !String(turn.b).startsWith('🔎 Kết quả tìm thấy:')) {
-      contents.push({ role: 'user', parts: [{ text: safeSlice(turn.u, 500) }] });
+      const who = turn.s ? `[${safeSlice(turn.s, 60)}${turn.t ? ' lúc ' + turn.t : ''}${turn.img ? ' · có gửi ảnh' : ''}]: ` : '';
+      contents.push({ role: 'user', parts: [{ text: who + safeSlice(turn.u, 500) }] });
       contents.push({ role: 'model', parts: [{ text: safeSlice(turn.b, 700) }] });
     }
   }
   const userBlocks = [];
-  if (senderName) userBlocks.push(`[Người nhắn: ${safeSlice(senderName, 80)}${chatType === 'GROUP' ? ' (trong nhóm Zalo)' : ' (chat riêng)'}]`);
+  if (senderName) {
+    const room = chatType === 'GROUP' ? `trong nhóm Zalo${chatName && chatName !== senderName ? ' "' + safeSlice(chatName, 60) + '"' : ''}` : 'chat riêng 1-1';
+    userBlocks.push(`[Người ĐANG nhắn hiện tại: ${safeSlice(senderName, 80)} (${room}, lúc ${vnClock()})]`);
+  }
   if (extraCtx) userBlocks.push(`[Thông tin tra cứu bổ sung – chỉ sử dụng nếu thực sự khớp ý người nhắn:\n${safeSlice(extraCtx, 2500)}\n]`);
-  userBlocks.push(safeSlice(q, 800));
-  const curTurn = { role: 'user', parts: [{ text: userBlocks.join('\n\n') }] };
+  userBlocks.push(safeSlice(q || (imgData ? 'Hãy xem kỹ hình ảnh này, mô tả rõ nội dung chính và nhận xét tự nhiên bằng tiếng Việt.' : ''), 800));
+  const curParts = [{ text: userBlocks.join('\n\n') }];
+  if (imgData?.base64) curParts.push({ inlineData: { mimeType: imgData.mimeType, data: imgData.base64 } });
+  const curTurn = { role: 'user', parts: curParts };
   contents.push(curTurn);
 
   const safetySettings = [
@@ -790,7 +875,7 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
       if (isGemma) {
         const first = useContents[0];
         useContents = [
-          { role: 'user', parts: [{ text: `${sys}\n\n---\n${first.parts[0].text}` }] },
+          { role: 'user', parts: [{ text: `${sys}\n\n---\n${first.parts[0].text}` }, ...first.parts.slice(1)] },
           ...useContents.slice(1),
         ];
       }
@@ -861,7 +946,7 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta) 
       if (ans) return ans;
     }
   }
-  const cfAns = await askWorkersAI(sys, history, userBlocks.join('\n\n'), meta);
+  const cfAns = await askWorkersAI(sys, history, userBlocks.join('\n\n'), meta, imgData);
   if (cfAns) return cfAns;
 
   if (key && !meta?.forceCfAi && !errs.some(e => /User location is not supported/i.test(e)) && errs.some(e => /:429|:503|:500/.test(e))) {
@@ -923,15 +1008,15 @@ const searchDocs = (q) => {
   return { doc: best, sc: bestSc, bestPara: topPara && topPara.s > 0 ? topPara.p : (paras[0] || '') };
 };
 
-const answerSmart = async (rawText, chatId, chatType, senderName, history = [], meta = null) => {
+const answerSmart = async (rawText, chatId, chatType, senderName, history = [], meta = null, photoUrl = '', chatName = '') => {
   const q = stripMention(rawText);
   const nq = nv(q);
 
-  if (!q || has(q, '/layid', 'lay id', 'chat_id', 'ma nhom', 'ma nhan tin')) {
+  if ((!q && !photoUrl) || has(q, '/layid', 'lay id', 'chat_id', 'ma nhom', 'ma nhan tin')) {
     return [
       `👋 Xin chào${senderName ? ' ' + senderName : ''}!`,
       `• Mã nhận tin (chat_id): ${chatId} (${chatType === 'GROUP' ? 'Nhóm Zalo' : 'Zalo cá nhân'})`,
-      'Anh/chị có thể trò chuyện tự nhiên, hỏi tin tức/giá cả/pháp lý/kỹ thuật trên mạng hoặc tra cứu mọi thông tin thôn Tân Sở ngay tại đây.',
+      'Anh/chị có thể trò chuyện tự nhiên, gửi ảnh để Bot đọc/phân tích, hỏi tin tức/giá cả/pháp lý trên mạng hoặc tra cứu mọi thông tin thôn Tân Sở ngay tại đây.',
     ].join('\n');
   }
   if (/^(\/moi|\/reset|xoa tri nho|bat dau lai)$/i.test(nq)) {
@@ -959,9 +1044,11 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
     const tasks = [
       needWeather ? getWeather() : Promise.resolve(''),
       needFeedback ? getFeedbackSummary(q) : Promise.resolve(''),
-      needWeb ? gatherWebContext(cleanQ) : Promise.resolve({ ctx: '' }),
+      (!photoUrl && needWeb) ? gatherWebContext(cleanQ) : Promise.resolve({ ctx: '' }),
+      photoUrl ? fetchImageData(photoUrl) : Promise.resolve(null),
     ];
-    const [wxCtx, gyCtx, webRes] = await Promise.all(tasks);
+    const [wxCtx, gyCtx, webRes, imgData] = await Promise.all(tasks);
+    if (photoUrl && meta) meta.imgLoaded = !!imgData;
 
     const ctxBlocks = [];
     if (wxCtx) ctxBlocks.push(wxCtx);
@@ -976,8 +1063,9 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
       }
     }
     if (webRes?.ctx) ctxBlocks.push(webRes.ctx);
+    if (photoUrl && !imgData) ctxBlocks.push('(Lưu ý: Người dùng có gửi một hình ảnh nhưng máy chủ ảnh tạm không tải được; hãy lịch sự báo lại để họ gửi lại ảnh rõ hơn.)');
 
-    const ai = await askGeminiHuman(q, history, ctxBlocks.join('\n\n'), senderName, chatType, meta);
+    const ai = await askGeminiHuman(q, history, ctxBlocks.join('\n\n'), senderName, chatType, meta, imgData, chatName);
     if (ai) return trimNice(ai, 1900);
   }
 
@@ -1005,7 +1093,10 @@ const fn_zalo_bot = async (req, context) => {
     const askQ = url.searchParams.get('ask');
     if (askQ) {
       const meta = { forceCfAi: !!url.searchParams.get('cfai') };
-      const reply = await answerSmart(askQ, 'test', 'PRIVATE', '', [], meta);
+      const testImg = url.searchParams.get('img') || '';
+      const testSender = url.searchParams.get('sender') || '';
+      const testType = url.searchParams.get('group') ? 'GROUP' : 'PRIVATE';
+      const reply = await answerSmart(askQ, 'test', testType, testSender, [], meta, testImg, url.searchParams.get('group') || '');
       return json(url.searchParams.get('debug') ? { q: askQ, reply, meta } : { q: askQ, reply });
     }
     if (!isAdmin(req)) return json({ error: 'Sai mã quản trị' }, 401);
@@ -1077,33 +1168,46 @@ const fn_zalo_bot = async (req, context) => {
     const sec = req.headers.get('x-bot-api-secret-token') || '';
     if (sec && sec !== zaloSecret()) return json({ error: 'Unauthorized' }, 403);
     let body; try { body = await req.json(); } catch (e) { return json({ ok: true }); }
+    const eventName = clean(body?.event_name || body?.result?.event_name || '', 60);
     const msg = body?.message || body?.result?.message || body;
-    const chatId = clean(msg?.chat?.id || body?.chat_id || msg?.from?.id, 120);
+    const chatId = clean(msg?.chat?.id || body?.chat_id || msg?.from?.id || body?.sender?.id, 120);
     if (!chatId) return json({ ok: true });
     const chatType = clean(msg?.chat?.chat_type || msg?.chat?.type || body?.chat_type || 'PRIVATE', 20).toUpperCase();
-    const senderName = clean(msg?.from?.display_name || msg?.from?.name || body?.sender_name || '', 80);
+    const senderName = clean(msg?.from?.display_name || msg?.from?.name || body?.sender?.display_name || body?.sender?.name || body?.sender_name || '', 80);
     const chatName = clean(msg?.chat?.name || msg?.chat?.title || senderName || (chatType === 'GROUP' ? 'Nhóm Zalo' : 'Người dùng Zalo'), 80);
-    const text = clean(msg?.text || body?.text || '', 500);
-    const quoteTxt = clean(msg?.reply_to_message?.text || msg?.quote?.msg || msg?.quote?.text || '', 260);
+    const text = clean(msg?.text || msg?.caption || body?.text || '', 500);
+    const quoteTxt = clean(msg?.reply_to_message?.text || msg?.reply_to_message?.caption || msg?.quote?.msg || msg?.quote?.text || '', 260);
+    let photoUrl = extractPhotoUrl(body, msg);
 
     // Lưu vào danh sách vừa tương tác để Admin tick chọn 1 chạm trên web
     const seen = (await store.get('seen', { type: 'json' })) || [];
-    const next = [{ id: chatId, label: chatName, type: chatType, sender: senderName, text: safeSlice(text, 120), at: new Date().toISOString() }, ...seen.filter(x => x.id !== chatId)].slice(0, 30);
+    const seenPreview = text || (photoUrl ? '[Đã gửi hình ảnh]' : `[${eventName || 'tương tác'}]`);
+    const next = [{ id: chatId, label: chatName, type: chatType, sender: senderName, text: safeSlice(seenPreview, 120), at: new Date().toISOString() }, ...seen.filter(x => x.id !== chatId)].slice(0, 30);
     await store.setJSON('seen', next);
 
-    // Trả lời thông minh đồng bộ (tránh Cloudflare hủy Workers AI khi đóng response trong waitUntil) + ghi log last_webhook
-    if (token && text) {
+    // Lưu ảnh mới nhất của cuộc trò chuyện để câu hỏi ngay sau đó ("hình này là gì?") vẫn xem được ảnh
+    const photoKey = 'last_photo/' + chatId.slice(0, 80);
+    if (photoUrl) {
+      await store.setJSON(photoKey, { url: photoUrl, sender: senderName, caption: stripMention(text), at: Date.now() }).catch(() => {});
+    } else if (text && has(text, 'hình', 'ảnh', 'bức ảnh', 'tấm ảnh', 'trong hình', 'ảnh trên', 'hình trên', 'hình này', 'ảnh này', 'đọc ảnh', 'xem ảnh')) {
+      const lp = await store.get(photoKey, { type: 'json' }).catch(() => null);
+      if (lp?.url && Date.now() - (lp.at || 0) < 20 * 60e3) photoUrl = lp.url;
+    }
+
+    // Trả lời thông minh đồng bộ (hỗ trợ cả chữ + ảnh Vision + nhận diện tên người nhắn trong nhóm) + ghi log last_webhook
+    if (token && (text || photoUrl)) {
       const meta = {};
       const qClean = stripMention(text);
-      const logRec = { at: new Date().toISOString(), chatId, chatType, q: safeSlice(qClean, 120), hasAI: !!(typeof __env !== 'undefined' && __env?.AI) };
+      const logRec = { at: new Date().toISOString(), event: eventName, chatId, chatType, sender: senderName, hasPhoto: !!photoUrl, q: safeSlice(qClean, 120), hasAI: !!(typeof __env !== 'undefined' && __env?.AI) };
       try {
         await zcall(token, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
         const memKey = 'mem/' + chatId.slice(0, 80);
         const fullInput = quoteTxt ? `${qClean}\n[Đang trả lời trích dẫn: "${quoteTxt}"]` : qClean;
         const isReset = /^(\/moi|\/reset|xoa tri nho|bat dau lai)$/i.test(nv(qClean));
         const history = isReset ? [] : ((await store.get(memKey, { type: 'json' })) || []);
-        const reply = await answerSmart(fullInput, chatId, chatType, senderName, history, meta);
+        const reply = await answerSmart(fullInput, chatId, chatType, senderName, history, meta, photoUrl, chatName);
         logRec.model = meta.model || '';
+        logRec.imgLoaded = meta.imgLoaded;
         logRec.replyLen = reply ? reply.length : 0;
         if (meta.errs?.length) logRec.errs = meta.errs.slice(0, 6);
         if (meta.cfErrs?.length) logRec.cfErrs = meta.cfErrs.slice(0, 4);
@@ -1118,8 +1222,11 @@ const fn_zalo_bot = async (req, context) => {
           await store.setJSON('last_ai_err', { at: logRec.at, chatId, chatType, q: logRec.q, errs: meta.errs, cfErrs: meta.cfErrs || [] }).catch(() => {});
         }
         if (isReset) await store.setJSON(memKey, []);
-        else if (qClean && reply && !meta.fallback && !has(qClean, '/layid', 'chat_id')) {
-          const nextMem = [...history.filter(t => t?.u && t?.b && !String(t.b).startsWith('🔎')).slice(-5), { u: safeSlice(qClean, 500), b: safeSlice(reply, 700) }];
+        else if ((qClean || photoUrl) && reply && !meta.fallback && !has(qClean, '/layid', 'chat_id')) {
+          const nextMem = [
+            ...history.filter(t => t?.u && t?.b && !String(t.b).startsWith('🔎')).slice(-7),
+            { s: safeSlice(senderName, 60), t: vnClock(), img: !!photoUrl, u: safeSlice(qClean || '[Gửi hình ảnh]', 500), b: safeSlice(reply, 700) },
+          ];
           await store.setJSON(memKey, nextMem);
         }
       } catch (e) {
