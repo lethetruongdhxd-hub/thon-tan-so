@@ -687,6 +687,76 @@ const decHtml = s => String(s || '')
   .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
   .replace(/\s+/g, ' ').trim();
 
+const fetchVtvFrontPage = async (limit = 6) => {
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36';
+  const [html, rss] = await Promise.all([
+    fetchTxt('https://vtv.vn/', ua, 6500),
+    fetchTxt('https://vtv.vn/rss/home.rss', 'ThonTanSoBot/1.0 (https://www.tanso.ap.vn)', 6000),
+  ]);
+  const tag = (it, t) => { const m = it.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, 'i')); return m ? m[1] : ''; };
+  const rssItems = [];
+  const descMap = new Map();
+  if (rss) {
+    for (const m of rss.matchAll(/<item[\s>][\s\S]*?<\/item>/gi)) {
+      const it = m[0];
+      const title = decHtml(tag(it, 'title'));
+      const link = decHtml(tag(it, 'link'));
+      const desc = decHtml(tag(it, 'description')).slice(0, 150);
+      if (title && /^https?:\/\/vtv\.vn\//i.test(link)) {
+        descMap.set(link, desc);
+        rssItems.push({ title, link, desc });
+      }
+      if (rssItems.length >= 25) break;
+    }
+  }
+  const items = [];
+  const seenUrl = new Set();
+  const seenTitle = new Set();
+  const pushItem = (title, link, desc = '') => {
+    const t = clean(title, 200);
+    const l = String(link || '').trim();
+    if (!t || t.length < 14 || !/^https?:\/\/vtv\.vn\/.+\.htm$/i.test(l)) return;
+    if (/\/truyen-hinh-truc-tuyen\//i.test(l)) return;
+    const tn = nv(t);
+    if (seenUrl.has(l) || seenTitle.has(tn)) return;
+    seenUrl.add(l);
+    seenTitle.add(tn);
+    items.push({ title: t, link: l, desc: desc || descMap.get(l) || '' });
+  };
+  if (html) {
+    for (const m of html.matchAll(/<h[1-4][^>]*>[\s\S]*?<a[^>]+href="(\/[^"]+-\d{10,}\.htm)"[^>]*title="([^"]+)"/gi)) {
+      pushItem(decHtml(m[2]), 'https://vtv.vn' + m[1]);
+      if (items.length >= limit) break;
+    }
+    if (items.length < limit) {
+      for (const m of html.matchAll(/<a[^>]+href="(\/[^"]+-\d{10,}\.htm)"[^>]*title="([^"]+)"/gi)) {
+        pushItem(decHtml(m[2]), 'https://vtv.vn' + m[1]);
+        if (items.length >= limit) break;
+      }
+    }
+  }
+  const source = items.length ? 'vtv.vn' : 'vtv.vn/rss/home.rss';
+  for (const r of rssItems) {
+    if (items.length >= limit) break;
+    pushItem(r.title, r.link, r.desc);
+  }
+  return { source, items: items.slice(0, limit) };
+};
+
+const formatVtvDigest = (items) => {
+  if (!items || !items.length) {
+    return 'Hiện chưa tải được tin mới từ Báo điện tử VTV (https://vtv.vn/). Anh/chị thử lại sau ít phút ạ.';
+  }
+  const nowVn = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/');
+  const head = [
+    `📰 ĐIỂM TIN THỜI SỰ VTV NGÀY ${nowVn}`,
+    '(06 tin tức mới nhất trên trang nhất Báo điện tử VTV – vtv.vn)',
+  ].join('\n');
+  const foot = '☀️ Chúc cả nhà ngày mới nhiều sức khỏe và làm việc hiệu quả!\n👉 Xem đầy đủ tại: https://vtv.vn/';
+  const blocks = items.map((x, i) => `${i + 1}. ${x.title}\n🔗 ${x.link}`);
+  return safeSlice(`${head}\n\n${blocks.join('\n\n')}\n\n${foot}`, 1950);
+};
+
 const searchBingNews = async (q) => {
   const xml = await fetchTxt(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&mkt=vi-VN&setlang=vi`, 'ThonTanSoBot/1.0 (https://www.tanso.ap.vn)');
   if (!xml) return [];
@@ -1132,6 +1202,10 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
     const d = KB_DOCS.find(x => x.id === 'cua-trong-tim');
     if (d?.lyrics) return `🎵 LỜI BÀI HÁT “CÙA TRONG TIM” (Sáng tác: Lê Thế Trường)\n\n${d.lyrics}\n\n🎬 Xem video: ${d.video || d.link}\n👉 Bài viết: ${d.link}`.slice(0, 1950);
   }
+  if (/^\/vtv$/i.test(nq) || (has(q, 'vtv') && has(q, 'tin', 'điểm tin', 'báo', 'thời sự', 'trang nhất', 'hôm nay', 'mới nhất', '6 tin', 'sáng nay'))) {
+    const res = await fetchVtvFrontPage(6);
+    return formatVtvDigest(res.items);
+  }
   if (has(q, 'chỉ đạo', 'soạn', 'câu mẫu') && has(q, 'nhà thầu', 'mep', 'cơ điện', 'ống ngầm', 'btct', 'bê tông cốt thép') && has(q, 'tiến độ', 'mep', 'cơ điện', 'ống ngầm', 'btct', 'đẩy nhanh', 'chỉ đạo')) {
     if (isOwner) {
       return `Dạ anh, em gửi câu chỉ đạo theo mẫu anh đã chốt:\n\n${MEP_DIRECTIVE}\n\nAnh cần thêm mốc thời gian hay tên nhà thầu cụ thể thì nhắn em ghép vào luôn ạ.`;
@@ -1217,6 +1291,10 @@ const fn_zalo_bot = async (req, context) => {
 
   // 1. Admin GET: kiểm tra trạng thái Bot, danh sách đích nhận, danh sách vừa nhắn, hoặc test hỏi nhanh (?ask=...)
   if (req.method === 'GET') {
+    if (url.searchParams.get('vtv')) {
+      const res = await fetchVtvFrontPage(6);
+      return json({ ok: res.items.length > 0, source: res.source, count: res.items.length, items: res.items, text: formatVtvDigest(res.items) });
+    }
     const askQ = url.searchParams.get('ask');
     if (askQ) {
       const meta = { forceCfAi: !!url.searchParams.get('cfai') };
@@ -1238,6 +1316,8 @@ const fn_zalo_bot = async (req, context) => {
       return json({ models: list });
     }
     const targets = (await store.get('targets', { type: 'json' })) || [];
+    const vtvTargets = (await store.get('vtv_targets', { type: 'json' })) || [];
+    const vtvLastSent = (await store.get('vtv_last_sent', { type: 'json' })) || null;
     const seen = (await store.get('seen', { type: 'json' })) || [];
     const lastAiErr = (await store.get('last_ai_err', { type: 'json' })) || null;
     const lastWebhook = (await store.get('last_webhook', { type: 'json' })) || null;
@@ -1249,7 +1329,7 @@ const fn_zalo_bot = async (req, context) => {
       if (me.ok) bot = me.data.result || me.data;
       if (wh.ok) webhook = wh.data.result || wh.data;
     }
-    return json({ hasToken: !!token, hasAI: !!(typeof __env !== 'undefined' && __env?.AI), hasPersona: !!personaCfg?.ownerPortrait, ownerIdsCount: (personaCfg?.ownerIds?.length || 0) + (process.env.OWNER_ZALO_ID ? 1 : 0), bot, webhook, targets, seen, lastAiErr, lastWebhook, envIds, docsCount: KB_DOCS.length, webhookUrl: SITE + '/.netlify/functions/zalo-bot' });
+    return json({ hasToken: !!token, hasAI: !!(typeof __env !== 'undefined' && __env?.AI), hasPersona: !!personaCfg?.ownerPortrait, ownerIdsCount: (personaCfg?.ownerIds?.length || 0) + (process.env.OWNER_ZALO_ID ? 1 : 0), bot, webhook, targets, vtvTargets, vtvLastSent, seen, lastAiErr, lastWebhook, envIds, docsCount: KB_DOCS.length, webhookUrl: SITE + '/.netlify/functions/zalo-bot' });
   }
 
   if (req.method === 'POST') {
@@ -1267,6 +1347,44 @@ const fn_zalo_bot = async (req, context) => {
         };
         await store.setJSON('cfg/persona', cfg);
         return json({ ok: true, hasPersona: !!cfg.ownerPortrait, ownerIdsCount: cfg.ownerIds.length });
+      }
+
+      if (d.action === 'save_vtv_targets') {
+        const list = Array.isArray(d.targets) ? d.targets.map(x => ({
+          id: clean(x.id, 120),
+          label: clean(x.label, 80) || 'Nhóm nhận tin VTV',
+          type: clean(x.type, 20) || 'GROUP',
+        })).filter(x => x.id).slice(0, 20) : [];
+        const uniq = list.filter((x, i, a) => a.findIndex(y => y.id === x.id) === i);
+        await store.setJSON('vtv_targets', uniq);
+        return json({ ok: true, vtvTargets: uniq });
+      }
+
+      if (d.action === 'send_vtv_digest') {
+        if (!token) return json({ error: 'Chưa cấu hình biến môi trường ZALO_BOT_TOKEN.' }, 400);
+        const todayVn = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+        const lastSent = (await store.get('vtv_last_sent', { type: 'json' })) || null;
+        if (!d.force && !d.chat_id && lastSent?.date === todayVn && lastSent?.sent > 0) {
+          return json({ ok: true, skipped: true, reason: 'Đã gửi bản tin VTV sáng hôm nay rồi', lastSent });
+        }
+        const vtvSaved = (await store.get('vtv_targets', { type: 'json' })) || [];
+        const seenAll = (await store.get('seen', { type: 'json' })) || [];
+        const ids = d.chat_id
+          ? [clean(d.chat_id, 120)]
+          : (vtvSaved.length ? vtvSaved.map(x => x.id) : seenAll.filter(x => x.type === 'GROUP').map(x => x.id));
+        const uniqIds = [...new Set(ids.filter(Boolean))];
+        if (!uniqIds.length) return json({ error: 'Chưa có nhóm Zalo nào đăng ký nhận bản tin VTV 06:00 (nhắn /batvtv trong nhóm).' }, 400);
+        const res = await fetchVtvFrontPage(6);
+        if (!res.items.length) return json({ error: 'Không tải được tin tức từ vtv.vn.' }, 502);
+        const digestText = formatVtvDigest(res.items);
+        const results = await Promise.all(uniqIds.map(async cid => {
+          const r = await zcall(token, 'sendMessage', { chat_id: cid, text: digestText });
+          return { chat_id: cid, ok: r.ok, err: r.ok ? '' : (r.data?.description || ('HTTP ' + r.status)) };
+        }));
+        const okCount = results.filter(x => x.ok).length;
+        const rec = { date: todayVn, at: new Date().toISOString(), source: res.source, count: res.items.length, sent: okCount, total: results.length, results };
+        if (!d.chat_id && okCount > 0) await store.setJSON('vtv_last_sent', rec).catch(() => {});
+        return json({ ok: okCount > 0, ...rec, preview: digestText });
       }
 
       if (d.action === 'save_targets') {
@@ -1351,9 +1469,30 @@ const fn_zalo_bot = async (req, context) => {
         await zcall(token, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
         const memKey = 'mem/' + chatId.slice(0, 80);
         const fullInput = quoteTxt ? `${qClean}\n[Đang trả lời trích dẫn: "${quoteTxt}"]` : qClean;
-        const isReset = /^(\/moi|\/reset|xoa tri nho|bat dau lai)$/i.test(nv(qClean));
-        const history = isReset ? [] : ((await store.get(memKey, { type: 'json' })) || []);
-        const reply = await answerSmart(fullInput, chatId, chatType, senderName, history, meta, photoUrl, chatName, isOwner, personaCfg, senderId);
+        const nqClean = nv(qClean);
+        const isReset = /^(\/moi|\/reset|xoa tri nho|bat dau lai)$/i.test(nqClean);
+        let reply = '';
+        if (/^\/batvtv$/i.test(nqClean) || (has(qClean, 'bật', 'đăng ký', 'kích hoạt') && has(qClean, 'vtv') && has(qClean, '6h', '06h', '06:00', 'bản tin', 'điểm tin', 'mỗi ngày', 'định kỳ'))) {
+          const cur = (await store.get('vtv_targets', { type: 'json' })) || [];
+          const nextV = [{ id: chatId, label: chatName, type: chatType }, ...cur.filter(x => x.id !== chatId)].slice(0, 20);
+          await store.setJSON('vtv_targets', nextV);
+          reply = `✅ Đã bật lịch tự động gửi 06 tin thời sự mới nhất trên trang nhất Báo điện tử VTV (https://vtv.vn/) vào ${chatType === 'GROUP' ? 'nhóm này' : 'đoạn chat này'} vào lúc 06:00 sáng mỗi ngày!\n• Nhắn /vtv bất cứ lúc nào để xem ngay 6 tin mới nhất.\n• Nhắn /tatvtv để tắt lịch tự động.`;
+        } else if (/^\/tatvtv$/i.test(nqClean) || (has(qClean, 'tắt', 'hủy', 'ngừng') && has(qClean, 'vtv') && has(qClean, '6h', '06h', 'bản tin', 'điểm tin', 'mỗi ngày', 'định kỳ'))) {
+          const cur = (await store.get('vtv_targets', { type: 'json' })) || [];
+          await store.setJSON('vtv_targets', cur.filter(x => x.id !== chatId));
+          reply = `🔕 Đã tắt lịch tự động gửi bản tin VTV 06:00 sáng cho ${chatType === 'GROUP' ? 'nhóm này' : 'đoạn chat này'}. Khi cần bật lại, chỉ cần nhắn /batvtv ạ.`;
+        } else {
+          const history = isReset ? [] : ((await store.get(memKey, { type: 'json' })) || []);
+          reply = await answerSmart(fullInput, chatId, chatType, senderName, history, meta, photoUrl, chatName, isOwner, personaCfg, senderId);
+          if (isReset) await store.setJSON(memKey, []);
+          else if ((qClean || photoUrl) && reply && !meta.fallback && !has(qClean, '/layid', 'chat_id', '/vtv')) {
+            const nextMem = [
+              ...history.filter(t => t?.u && t?.b && !String(t.b).startsWith('🔎')).slice(-5),
+              { s: safeSlice(senderName, 60), t: vnClock(), img: !!photoUrl, u: safeSlice(qClean || '[Gửi hình ảnh]', 500), b: safeSlice(reply, 700) },
+            ];
+            await store.setJSON(memKey, nextMem);
+          }
+        }
         logRec.model = meta.model || '';
         logRec.imgLoaded = meta.imgLoaded;
         logRec.replyLen = reply ? reply.length : 0;
@@ -1368,14 +1507,6 @@ const fn_zalo_bot = async (req, context) => {
         if (!sendRes.ok) logRec.sendErr = String(sendRes.data?.description || sendRes.data?.message || JSON.stringify(sendRes.data || {})).slice(0, 180);
         if (meta.errs?.length && !meta.model) {
           await store.setJSON('last_ai_err', { at: logRec.at, chatId, chatType, q: logRec.q, errs: meta.errs, cfErrs: meta.cfErrs || [] }).catch(() => {});
-        }
-        if (isReset) await store.setJSON(memKey, []);
-        else if ((qClean || photoUrl) && reply && !meta.fallback && !has(qClean, '/layid', 'chat_id')) {
-          const nextMem = [
-            ...history.filter(t => t?.u && t?.b && !String(t.b).startsWith('🔎')).slice(-5),
-            { s: safeSlice(senderName, 60), t: vnClock(), img: !!photoUrl, u: safeSlice(qClean || '[Gửi hình ảnh]', 500), b: safeSlice(reply, 700) },
-          ];
-          await store.setJSON(memKey, nextMem);
         }
       } catch (e) {
         logRec.crash = String(e?.message || e).slice(0, 200);
