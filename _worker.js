@@ -492,9 +492,10 @@ const STOPW = new Set('la gi cua va cho toi voi cac nhung mot co khong the nao v
 
 const stripMention = raw => {
   let s = clean(raw, 500);
-  s = s.replace(/@(?:bot\s*th[oô]n\s*t[aâ]n\s*s[oở]|bot\.ejrncpqk)\b\s*[,.:;-]*/gi, ' ');
-  s = s.replace(/^@bot[^\s,.:;!?]*\s*[,.:;-]*\s*/i, '');
-  s = s.replace(/^bot\s*th[oô]n\s*t[aâ]n\s*s[oở]\s*[,.:;-]*\s*/i, '');
+  s = s.replace(/@\s*bot\s*th[oô]n\s*t[aâ]n\s*s[oở](?=[\s,.:;!?]|$)\s*[,.:;-]*/gi, ' ');
+  s = s.replace(/@bot\.ejrncpqk(?=[\s,.:;!?]|$)\s*[,.:;-]*/gi, ' ');
+  s = s.replace(/(?:^|\s)@bot[^\s,.:;!?]*(?=[\s,.:;!?]|$)\s*[,.:;-]*/gi, ' ');
+  s = s.replace(/^bot\s*th[oô]n\s*t[aâ]n\s*s[oở](?=[\s,.:;!?]|$)\s*[,.:;-]*/i, '');
   return s.replace(/\s+/g, ' ').trim();
 };
 
@@ -504,23 +505,36 @@ const vnClock = () => {
 };
 
 const extractPhotoUrl = (body, msg) => {
-  const cands = [
-    msg?.photo_url,
-    typeof msg?.photo === 'string' ? msg.photo : msg?.photo?.url,
-    msg?.image_url,
-    msg?.reply_to_message?.photo_url,
-    typeof msg?.reply_to_message?.photo === 'string' ? msg.reply_to_message.photo : msg?.reply_to_message?.photo?.url,
-    msg?.quote?.photo_url,
-    body?.photo_url,
-  ];
-  const atts = Array.isArray(msg?.attachments) ? msg.attachments : (Array.isArray(body?.attachments) ? body.attachments : []);
-  for (const a of atts) {
-    if (a?.payload?.url) cands.push(a.payload.url);
-    if (a?.url) cands.push(a.url);
-    if (a?.payload?.thumbnail) cands.push(a.payload.thumbnail);
-  }
-  const hit = cands.find(u => typeof u === 'string' && /^https?:\/\//i.test(u.trim()));
-  return hit ? hit.trim() : '';
+  const urls = [];
+  const seenObj = new Set();
+  const walk = (v, key = '', depth = 0) => {
+    if (!v || depth > 6) return;
+    if (typeof v === 'string') {
+      const s = v.trim();
+      if (/^https?:\/\//i.test(s)) {
+        const k = key.toLowerCase();
+        const isImg = /(photo|image|img|thumb|attach|media|file|url|href)/i.test(k) || /\.(jpe?g|png|webp|gif)(\?|$)/i.test(s) || /(zdn\.vn|zadn\.vn|zalo|photo|img)/i.test(s);
+        if (isImg && !/tanso\.ap\.vn\/?$/i.test(s)) {
+          const prio = /photo_url|image_url|^photo$/i.test(k) ? 3 : /url|href/i.test(k) ? 2 : 1;
+          urls.push({ u: s, p: prio });
+        }
+      } else if (s.startsWith('{') && s.endsWith('}') && s.length < 4000) {
+        try { walk(JSON.parse(s), key, depth + 1); } catch (e) {}
+      }
+      return;
+    }
+    if (typeof v !== 'object' || seenObj.has(v)) return;
+    seenObj.add(v);
+    if (Array.isArray(v)) { for (const x of v.slice(0, 10)) walk(x, key, depth + 1); return; }
+    for (const [k, val] of Object.entries(v)) {
+      if (k === 'avatar' || k === 'from' || k === 'chat') continue;
+      walk(val, k, depth + 1);
+    }
+  };
+  walk(msg, 'msg', 0);
+  if (!urls.length) walk(body, 'body', 0);
+  urls.sort((a, b) => b.p - a.p);
+  return urls[0]?.u || '';
 };
 
 const toBase64 = (buf) => {
@@ -775,8 +789,8 @@ const askWorkersAI = async (sys, history, userMsg, meta, imgData = null) => {
       baseMsgs.push({ role: 'assistant', content: safeSlice(turn.b, 700) });
     }
   }
-  const runCf = async (m, messages) => {
-    const res = await ai.run(m, { messages, max_tokens: 900, temperature: 0.55 });
+  const runCf = async (m, messages, temp = 0.55) => {
+    const res = await ai.run(m, { messages, max_tokens: 1000, temperature: temp });
     let txt = String(res?.response || res?.choices?.[0]?.message?.content || '').trim();
     if (!txt) return '';
     txt = txt.replace(/\*\*(.*?)\*\*/g, '$1').replace(/^#{1,4}\s+/gm, '').trim();
@@ -791,8 +805,8 @@ const askWorkersAI = async (sys, history, userMsg, meta, imgData = null) => {
         { type: 'image_url', image_url: imgData.dataUri },
       ]) {
         try {
-          const messages = [...baseMsgs, { role: 'user', content: [{ type: 'text', text: safeSlice(userMsg, 2200) }, imgPart] }];
-          const txt = await runCf(m, messages);
+          const messages = [{ role: 'system', content: vnSys }, { role: 'user', content: [{ type: 'text', text: safeSlice(userMsg, 2200) }, imgPart] }];
+          const txt = await runCf(m, messages, 0.25);
           if (txt) return txt;
         } catch (e) {
           if (meta) { (meta.cfErrs ||= []).push(`${m}:vision:${String(e?.message || e).slice(0, 80)}`); }
@@ -818,10 +832,17 @@ const askWorkersAI = async (sys, history, userMsg, meta, imgData = null) => {
   return '';
 };
 
-const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta, imgData = null, chatName = '') => {
+const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta, imgData = null, chatName = '', includeVillage = true) => {
   const key = clean(process.env.GEMINI_API_KEY, 120);
   const nowVn = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/');
-  const sys = [
+  const sys = imgData ? [
+    `Bạn là trợ lý phân tích hình ảnh và đọc chữ (OCR) chính xác, khách quan bằng tiếng Việt (hiển thị trên Zalo là Bot Thôn Tân Sở). Hôm nay là ngày ${nowVn}.`,
+    'QUY TRÌNH PHÂN TÍCH HÌNH ẢNH BẮT BUỘC:',
+    '1. Quan sát THẬT KỸ bức ảnh được đính kèm: rã toàn bộ chữ viết, tiêu đề, số liệu, ngày tháng, tên người/tổ chức, giao diện mạng xã hội/văn bản/sản phẩm nhìn thấy TRỰC TIẾP TRONG ẢNH.',
+    '2. Trình bày gọn gàng theo 2 phần rõ ràng: (a) Nội dung & chữ đọc được trong ảnh; (b) Phân tích / trả lời đúng câu hỏi của người nhắn.',
+    '3. TUYỆT ĐỐI CHỈ DỰA TRÊN NHỮNG GÌ THẬT SỰ NHÌN THẤY TRONG ẢNH. KHÔNG suy diễn, KHÔNG bịa đặt và TUYỆT ĐỐI KHÔNG tự tiện gán ghép chuyện thôn Tân Sở hay website tanso.ap.vn nếu trong ảnh không hề nhắc tới thôn Tân Sở.',
+    '4. Luôn chú ý tên người nhắn ở [Người ĐANG nhắn hiện tại: ...] để xưng hô tự nhiên, thân thiện. Không dùng markdown ** hay ###; dùng gạch đầu dòng (•) dễ đọc trên Zalo.',
+  ].join('\n') : [
     `Bạn là một trợ lý trò chuyện thông minh, tinh tế, ấm áp và giàu sự thấu hiểu (hiển thị trên Zalo là Bot Thôn Tân Sở). Hôm nay là ngày ${nowVn}.`,
     'NGUYÊN TẮC ỨNG XỬ QUAN TRỌNG NHẤT:',
     '1. Đọc thật kỹ cảm xúc, ngữ cảnh và ý định thực sự của người nhắn trước khi trả lời. Trả lời tự nhiên, có cảm xúc, sâu sắc như một người bạn/đồng nghiệp đáng tin cậy đang trò chuyện thật trên Zalo.',
@@ -829,12 +850,9 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta, 
     '3. Khi người dùng hỏi kiến thức, công việc, pháp lý, nông nghiệp, giá cả, tin tức hoặc nhờ soạn thảo: trả lời rõ ràng, đầy đủ ý, có chiều sâu, sát thực tế Việt Nam; tận dụng dữ liệu tìm kiếm trực tuyến mới nhất đính kèm (nếu có) và giữ lại 1–2 nguồn đáng tin cậy khi cần.',
     '4. Khi người dùng hỏi về thôn Tân Sở (xã Cam Lộ, Quảng Trị), cán bộ thôn, số liệu, 09 đảng viên HTXSNV 2026, bài viết, ca khúc Cùa Trong Tim, thời tiết Cam Lộ hay hòm thư góp ý: dùng CHÍNH XÁC tuyệt đối dữ liệu thôn đính kèm và kèm đường link https://www.tanso.ap.vn/... tương ứng.',
     '5. NHẬN DIỆN NGƯỜI NHẮN TRONG NHÓM ZALO: Luôn xem kỹ tên người đang nhắn ở dòng [Người ĐANG nhắn hiện tại: ...] và tên từng người ở các lượt trước [Tên lúc HH:mm]. Xưng hô, gọi đúng tên người nhắn tự nhiên khi phù hợp (ví dụ "Anh Huy ơi...", "Theo ý anh Trường lúc nãy..."). Nếu có người hỏi ai vừa nhắn, trả lời chính xác theo tên có trong lịch sử. Tuyệt đối KHÔNG nói "mình không biết bạn là ai" khi đã có tên người nhắn.',
-    '6. ĐỌC VÀ PHÂN TÍCH HÌNH ẢNH: Khi có ảnh đính kèm, hãy quan sát thật kỹ chi tiết trong ảnh (chữ viết, giao diện ứng dụng/mạng xã hội, văn bản, cảnh vật, sản phẩm...) để trả lời chính xác, cụ thể theo câu hỏi của người nhắn.',
-    '7. TRUNG THỰC VỀ GIỚI HẠN NỀN TẢNG ZALO: Zalo Bot Platform hiện chưa cấp dữ liệu sự kiện thả tim/cảm xúc (reaction) và không chuyển tin nhắn nhóm không gắn thẻ @Bot. Nếu ai hỏi "ai đã thả tim tin nhắn trong nhóm Zalo", hãy giải thích nhẹ nhàng, thẳng thắn là Zalo chưa mở quyền cho Bot xem danh sách người thả tim, tuyệt đối không bịa đặt tên.',
-    '8. Hình thức tin nhắn Zalo: viết trọn vẹn, tự nhiên, gọn gàng, dễ đọc (khoảng 3–6 đoạn vừa phải, dưới 1400 ký tự), KHÔNG dùng ký tự markdown ** hay ###; chỉ dùng xuống dòng, gạch đầu dòng (•) và biểu tượng vừa phải.',
-    '',
-    '=== DỮ LIỆU THAM KHẢO THÔN TÂN SỞ (CHỈ DÙNG KHI NGƯỜI DÙNG HỎI LIÊN QUAN) ===',
-    buildVillageSummary(),
+    '6. TRUNG THỰC VỀ HÌNH ẢNH & THẢ TIM ZALO: Nếu không có ảnh đính kèm, TUYỆT ĐỐI KHÔNG bịa nội dung ảnh. Zalo Bot Platform chưa cấp sự kiện thả tim (❤️) và không chuyển tin nhóm không gắn thẻ @Bot; nếu ai hỏi ai đã thả tim thì giải thích thẳng thắn, lịch sự.',
+    '7. Hình thức tin nhắn Zalo: viết trọn vẹn, tự nhiên, gọn gàng, dễ đọc (khoảng 3–6 đoạn vừa phải, dưới 1400 ký tự), KHÔNG dùng ký tự markdown ** hay ###; chỉ dùng xuống dòng, gạch đầu dòng (•) và biểu tượng vừa phải.',
+    ...(includeVillage ? ['', '=== DỮ LIỆU THAM KHẢO THÔN TÂN SỞ (CHỈ DÙNG KHI NGƯỜI DÙNG HỎI LIÊN QUAN) ===', buildVillageSummary()] : []),
   ].join('\n');
 
   const contents = [];
@@ -1030,6 +1048,17 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
     if (d?.lyrics) return `🎵 LỜI BÀI HÁT “CÙA TRONG TIM” (Sáng tác: Lê Thế Trường)\n\n${d.lyrics}\n\n🎬 Xem video: ${d.video || d.link}\n👉 Bài viết: ${d.link}`.slice(0, 1950);
   }
 
+  if (!photoUrl && has(q, 'hình này', 'ảnh này', 'hình trên', 'ảnh trên', 'bức ảnh này', 'tấm ảnh này', 'trong hình', 'trong ảnh', 'đọc hình', 'đọc ảnh', 'xem hình', 'xem ảnh', 'phân tích ảnh', 'phân tích hình')) {
+    const hi = senderName ? `${senderName} ơi` : 'Anh/chị ơi';
+    return [
+      `${hi}, em chưa nhận được tệp hình ảnh từ Zalo nên không dám đoán mò ạ!`,
+      chatType === 'GROUP'
+        ? '• Trong nhóm Zalo, khi trích dẫn (reply) lại ảnh cũ của người khác thì Zalo chỉ gửi phần chữ, không đính kèm tệp ảnh cho Bot.'
+        : '• Tin nhắn vừa rồi chưa có tệp ảnh đính kèm.',
+      '👉 Để em rã chữ và phân tích chính xác nội dung ảnh:\n• Cách 1: Chuyển tiếp/gửi trực tiếp tấm ảnh đó vào chat riêng với Bot Thôn Tân Sở.\n• Cách 2: Trong nhóm, gửi trực tiếp tấm ảnh kèm dòng chú thích có gắn thẻ @Bot Thôn Tân Sở.',
+    ].join('\n');
+  }
+
   const cleanQ = q.replace(/^(?:google|tìm trên mạng|tim tren mang|tìm kiếm|tim kiem|search)\s*[:,-]?\s*/i, '').trim() || q;
   const aboutVillage = has(q, 'tân sở', 'hàm nghi', 'cần vương', 'xứ cùa', 'vùng cùa', 'gà cùa', 'gà nấu ném', 'chè cổ thụ', 'giếng cổ', 'đường hoa', 'nước uống tân sở', 'cùa trong tim', 'cam lộ', 'trưởng thôn', 'bí thư', 'ban điều hành', 'đảng viên', 'xếp loại', 'biểu dương', 'hòm thư', 'góp ý', 'tanso');
   const needWeather = has(q, 'thời tiết', 'nhiệt độ', 'có mưa', 'dự báo', 'phun thuốc', 'phơi lúa', 'phơi nông sản', 'trời nắng', 'trời mưa');
@@ -1063,9 +1092,11 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
       }
     }
     if (webRes?.ctx) ctxBlocks.push(webRes.ctx);
-    if (photoUrl && !imgData) ctxBlocks.push('(Lưu ý: Người dùng có gửi một hình ảnh nhưng máy chủ ảnh tạm không tải được; hãy lịch sự báo lại để họ gửi lại ảnh rõ hơn.)');
+    if (photoUrl && !imgData) {
+      return `${senderName ? senderName + ' ơi, ' : ''}em thấy có đường dẫn ảnh từ Zalo nhưng máy chủ tạm chưa tải được tệp ảnh xuống để phân tích. Anh/chị gửi lại giúp em tấm ảnh đó một lần nữa nhé!`;
+    }
 
-    const ai = await askGeminiHuman(q, history, ctxBlocks.join('\n\n'), senderName, chatType, meta, imgData, chatName);
+    const ai = await askGeminiHuman(q, history, ctxBlocks.join('\n\n'), senderName, chatType, meta, imgData, chatName, aboutVillage || !imgData);
     if (ai) return trimNice(ai, 1900);
   }
 
@@ -1198,7 +1229,11 @@ const fn_zalo_bot = async (req, context) => {
     if (token && (text || photoUrl)) {
       const meta = {};
       const qClean = stripMention(text);
-      const logRec = { at: new Date().toISOString(), event: eventName, chatId, chatType, sender: senderName, hasPhoto: !!photoUrl, q: safeSlice(qClean, 120), hasAI: !!(typeof __env !== 'undefined' && __env?.AI) };
+      const logRec = {
+        at: new Date().toISOString(), event: eventName, chatId, chatType, sender: senderName,
+        hasPhoto: !!photoUrl, q: safeSlice(qClean, 120), hasAI: !!(typeof __env !== 'undefined' && __env?.AI),
+        msgKeys: msg && typeof msg === 'object' ? Object.keys(msg).slice(0, 15) : [],
+      };
       try {
         await zcall(token, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
         const memKey = 'mem/' + chatId.slice(0, 80);
