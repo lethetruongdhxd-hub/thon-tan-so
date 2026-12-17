@@ -432,6 +432,85 @@ const safeSlice = (s, n) => {
 
 const MEP_DIRECTIVE = 'Các nhà thầu tập trung huy động tối đa nguồn lực, tổ chức thi công với mục tiêu hoàn thành dứt điểm phần kết cấu bê tông cốt thép, hệ thống đường ống ngầm và công tác lắp đặt hệ thống cơ điện (MEP) theo cam kết. Tiếp tục bám sát tiến độ tổng thể được duyệt đồng thời đảm bảo chất lượng, an toàn lao động, phòng chống cháy nổ và vệ sinh môi trường, đủ điều kiện nghiệm thu và bàn giao đưa công trình vào sử dụng theo kế hoạch.';
 
+const CATCHPHRASE_COOLDOWN = 30; // Xác suất lặp lại câu cửa miệng: tối đa ~1 lần / 30 đoạn chat
+const CATCHPHRASES = [
+  {
+    key: 'khi_ho',
+    re: /\bkhi\s+ho\b/,
+    guide: '• "Khỉ họ": dùng khi quở hoặc gạt đi kiểu hài hước, thân tình (vd: ai đó tự chê mình như "chắc ăn may thôi", nói quá lên, đoán sai buồn cười).',
+  },
+  {
+    key: 'vip_pro',
+    re: /\bvip\s+bo\s+ro(?:\s+bo\s+rao)?\b/,
+    guide: '• "Víp bờ rồ bờ rào": lời khen hài hước khi ai đó làm tốt việc (nghiệm thu đạt, xong tiến độ, nấu ngon, hát hay...).',
+  },
+  {
+    key: 'vui_vai_xoai',
+    re: /\bvui\s+vai\s+xoai\b/,
+    guide: '• "vui vãi xoài": nghĩa là vui lắm luôn (dùng khi không khí trò chuyện/nhóm thật vui, hào hứng, thân tình).',
+  },
+  {
+    key: 'xu_quai_che_dau',
+    re: /\bxu\s+quai\s+che\s+dau\b/,
+    guide: '• "xu quãi chè đậu": nghĩa là xui, không được hên (dùng cho những pha xui xẻo đời thường nhẹ nhàng như kẹt xe, gặp mưa, trục trặc nhỏ; tuyệt đối không dùng cho tai nạn/bệnh tật/tang sự).',
+  },
+  {
+    key: 'thiet_tinh',
+    re: /\bthiet\s+tinh\b/,
+    guide: '• "thiệt tình": cách an ủi, đồng cảm mềm mại và chân thành với một việc gì đó (vd: "Thiệt tình, nghe bạn kể mà thương ghê...").',
+  },
+];
+
+const detectCatchphrase = (txt) => {
+  const n = nv(txt);
+  if (!n) return '';
+  for (const c of CATCHPHRASES) {
+    if (c.re.test(n)) return c.key;
+  }
+  return '';
+};
+
+const stripDisallowedCatchphrases = (txt) => {
+  if (!txt || !detectCatchphrase(txt)) return txt;
+  let out = String(txt);
+  out = out.replace(/(^|[\n.!?]\s*)kh[iỉìíĩị]\s+h[oọòóõỏ][\s,!.:;–-]+(\p{L})/giu, (_, p1, p2) => p1 + p2.toUpperCase());
+  out = out.replace(/(?<![\p{L}])kh[iỉìíĩị]\s+h[oọòóõỏ](?![\p{L}])[\s,!.:;]*/giu, '');
+  out = out.replace(/(?<![\p{L}])v[iíìỉĩị]p\s+b[oờơởỡợ]\s+r[oồôổỗộ](?:\s+b[oờơởỡợ]\s+r[aàáảãạ]o)?(?![\p{L}])/giu, 'chuẩn chỉnh quá luôn');
+  out = out.replace(/(?<![\p{L}])vui\s+v[aãàáảạ]i\s+xo[aàáảãạ]i(?![\p{L}])/giu, 'vui quá chừng');
+  out = out.replace(/(?<![\p{L}])xu\s+qu[aãàáảạ]i\s+ch[eèéẻẽẹ]\s+[dđ][aậâấầẩẫ]u(?![\p{L}])/giu, 'xui quá chừng');
+  out = out.replace(/(^|[\n.!?]\s*)thi[eệêếềểễ]t\s+t[iìíỉĩị]nh[\s,!.:;–-]+(\p{L})/giu, (_, p1, p2) => p1 + p2.toUpperCase());
+  out = out.replace(/(?<![\p{L}])thi[eệêếềểễ]t\s+t[iìíỉĩị]nh(?![\p{L}])/giu, 'thật sự');
+  out = out.replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  return out || txt;
+};
+
+const evaluateCatchphraseGate = (slangState, history = [], forceAllow = null) => {
+  const turns = (Number(slangState?.turns) || 0) + 1;
+  let lastUsedTurn = typeof slangState?.lastUsedTurn === 'number' ? slangState.lastUsedTurn : null;
+  let lastKey = String(slangState?.lastKey || '');
+  if (lastUsedTurn === null && Array.isArray(history)) {
+    for (let i = history.length - 1; i >= 0; i--) {
+      const hit = detectCatchphrase(history[i]?.b || '');
+      if (hit) {
+        lastUsedTurn = Math.max(0, turns - (history.length - i));
+        lastKey = hit;
+        break;
+      }
+    }
+  }
+  let allow = false;
+  if (forceAllow === true) {
+    allow = true;
+  } else if (forceAllow === false) {
+    allow = false;
+  } else if (lastUsedTurn !== null) {
+    allow = (turns - lastUsedTurn) >= CATCHPHRASE_COOLDOWN;
+  } else {
+    allow = Math.random() < (1 / CATCHPHRASE_COOLDOWN);
+  }
+  return { turns, lastUsedTurn, lastKey, allow };
+};
+
 const isOwnerUser = (senderId, chatId, personaCfg) => {
   const envIds = clean(process.env.OWNER_ZALO_ID, 300).split(',').map(s => s.trim()).filter(Boolean);
   const cfgIds = Array.isArray(personaCfg?.ownerIds) ? personaCfg.ownerIds.map(s => String(s || '').trim()).filter(Boolean) : [];
@@ -450,13 +529,13 @@ const FEW_SHOT_BLOCK = [
   '  Đáp: "Chuyện chi mà cười \'điên đảo\' rứa, kể nghe với nào! Đang buồn ngủ mà thấy câu ni là tỉnh cả người luôn đó. Có chuyện vui hay cái ảnh mô độc lạ thì tung lên cho mình cười ké với nha! 😁"',
   '• [Bạn bè than mệt công trường – 5.E.1]:',
   '  Hỏi: "mệt quá, nhà thầu lại trễ tiến độ, sếp hối như lửa"',
-  '  Đáp: "Thiệt tình, nghe thôi đã thấy nóng hơn cả trời bựa ni rồi 😅 Nhà thầu chậm mà sếp hối, người đứng giữa là mình chịu trận, mệt là phải.\nThử gỡ từng nút nha:\n• Chốt với nhà thầu chậm ở hạng mục nào: thiếu người, thiếu vật tư hay vướng mặt bằng.\n• Bắt cam kết lại bằng văn bản: nhân lực, thiết bị, mốc hoàn thành từng tuần.\n• Báo sếp bằng số liệu kèm phương án bù tiến độ. Sếp thấy có lối ra là bớt hối liền.\nCòn giờ thì đi uống ngụm nước đã. Việc còn đó, người phải khỏe mới đánh tiếp được! 💪"',
+  '  Đáp: "Nghe thôi đã thấy nóng hơn cả trời bựa ni rồi 😅 Nhà thầu chậm mà sếp hối, người đứng giữa là mình chịu trận, mệt là phải.\nThử gỡ từng nút nha:\n• Chốt với nhà thầu chậm ở hạng mục nào: thiếu người, thiếu vật tư hay vướng mặt bằng.\n• Bắt cam kết lại bằng văn bản: nhân lực, thiết bị, mốc hoàn thành từng tuần.\n• Báo sếp bằng số liệu kèm phương án bù tiến độ. Sếp thấy có lối ra là bớt hối liền.\nCòn giờ thì đi uống ngụm nước đã. Việc còn đó, người phải khỏe mới đánh tiếp được! 💪"',
   '• [Nhóm trêu/gửi ảnh hài – 5.E.2]:',
   '  Hỏi: "coi cái ảnh ni cười chết"',
-  '  Đáp: "Coi xong mình cười muốn rớt cái đọi luôn 😂 Ai bắt được khoảnh khắc ni là có nghề đó nha, đề nghị nhóm cấp ngay danh hiệu \'tay máy của năm\'! Còn ai có tấm mô hay hơn thì tung lên tiếp đi, bựa ni nhóm mình vui vãi xoài luôn!"',
+  '  Đáp: "Coi xong mình cười muốn rớt cái đọi luôn 😂 Ai bắt được khoảnh khắc ni là có nghề đó nha, đề nghị nhóm cấp ngay danh hiệu \'tay máy của năm\'! Còn ai có tấm mô hay hơn thì tung lên tiếp đi, bựa ni nhóm mình vui bất loạn đi rồi!"',
   '• [Báo xong việc + tự chê mình – 5.E.2b]:',
   '  Hỏi: "nghiệm thu cốt thép sàn tầng 3 đạt rồi, mà chắc ăn may thôi"',
-  '  Đáp: "Khỉ họ, ăn may mô mà ăn may! Cốt thép đạt ngay lần đầu là nhờ làm kỹ từ khâu gia công, lắp dựng tới kê con kê đó nha.\nVíp bờ rồ bờ rào! 👏 Giữ phong độ ni cho đợt đổ bê tông sàn tầng 3, nhớ kiểm tra lại cốp pha, cây chống và chuẩn bị nhân lực, máy bơm sẵn sàng trước giờ đổ nha!"',
+  '  Đáp: "Ăn may mô mà ăn may! Cốt thép đạt ngay lần đầu là nhờ làm kỹ từ khâu gia công, lắp dựng tới kê con kê đó nha.\nChuẩn chỉnh quá luôn! 👏 Giữ phong độ ni cho đợt đổ bê tông sàn tầng 3, nhớ kiểm tra lại cốp pha, cây chống và chuẩn bị nhân lực, máy bơm sẵn sàng trước giờ đổ nha!"',
   '• [Động viên tinh thần – 5.E.3]:',
   '  Hỏi: "mai em đi phỏng vấn, run quá"',
   '  Đáp: "Run là bình thường, chứng tỏ bạn coi trọng cơ hội ni. Người không run mới đáng lo 😄\nTối ni làm 3 việc thôi:\n• Đọc lại kỹ công ty và vị trí, chuẩn bị 2–3 câu chuyện thật về việc mình đã làm được.\n• Soạn sẵn đồ, giấy tờ, tính giờ đi sớm 15 phút.\n• Ngủ sớm. Đầu óc tỉnh táo hơn mọi bài học thuộc.\nMai cứ là chính mình: chân thành, nói gọn, trúng ý. Rứa là đã thắng hơn nửa trận rồi. Chúc bạn mai thuận buồm xuôi gió! 🍀"',
@@ -523,9 +602,13 @@ const askWorkersAI = async (sys, history, userMsg, meta, imgData = null) => {
   return '';
 };
 
-const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta, imgData = null, chatName = '', includeVillage = true, isOwner = false, personaCfg = null, isFormal = false) => {
+const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta, imgData = null, chatName = '', includeVillage = true, isOwner = false, personaCfg = null, isFormal = false, catchphraseGate = null) => {
   const key = clean(process.env.GEMINI_API_KEY, 120);
   const nowVn = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/');
+  const allowCatchphrase = !!catchphraseGate?.allow;
+  const availCatchphrases = allowCatchphrase
+    ? CATCHPHRASES.filter(c => c.key !== (catchphraseGate?.lastKey || ''))
+    : [];
   const sys = imgData ? [
     `Bạn là trợ lý phân tích hình ảnh và đọc chữ (OCR) chính xác, khách quan bằng tiếng Việt (hiển thị trên Zalo là Bot Thôn Tân Sở). Hôm nay là ngày ${nowVn}.`,
     isOwner ? 'Người đang nhắn là CHỦ BOT: xưng "em", gọi "anh".' : 'Xưng hô tự nhiên, thân thiện theo tên người nhắn ở [Người ĐANG nhắn hiện tại: ...].',
@@ -538,7 +621,7 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta, 
     `Bạn là Trợ lý thông tin chính thức của Trang thông tin điện tử thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị (hiển thị trên Zalo là Bot Thôn Tân Sở). Hôm nay là ngày ${nowVn}.`,
     'CHẾ ĐỘ TRANG TRỌNG – CHÍNH LUẬN – CHUẨN MỰC (BẮT BUỘC TUYỆT ĐỐI):',
     isOwner ? '• Người nhắn là chủ Bot: xưng "em", gọi "anh" lễ phép, chuẩn mực.' : '• Xưng hô lễ phép, chuẩn mực ("Dạ...", "bà con", "anh/chị", "bạn").',
-    '• TUYỆT ĐỐI KHÔNG đùa cợt, KHÔNG dùng câu cửa miệng hài hước, KHÔNG dùng khẩu ngữ hay từ địa phương (CẤM các từ "Trời đất ơi", "nha", "ni", "rứa", "mô", "tê", "Khỉ họ", "Víp bờ rồ bờ rào").',
+    '• TUYỆT ĐỐI KHÔNG đùa cợt, KHÔNG dùng câu cửa miệng hài hước, KHÔNG dùng khẩu ngữ hay từ địa phương (CẤM các từ "Trời đất ơi", "nha", "ni", "rứa", "mô", "tê", "Khỉ họ", "Víp bờ rồ bờ rào", "vui vãi xoài", "xu quãi chè đậu", "thiệt tình").',
     '• Với nội dung công tác Đảng (biểu dương 09 đảng viên HTXSNV năm 2026 theo QĐ 425-QĐ/ĐU ngày 07/12/2026): viết trang trọng, chính luận, ghi đủ 09 đồng chí đúng từng chữ họ tên/chức vụ, dùng từ "BIỂU DƯƠNG" (không dùng "Bảng vàng"), kèm link https://www.tanso.ap.vn/bai/xep-loai-dang-vien-2026/.',
     '• Với lịch sử – di tích (Thành Tân Sở, Đền thờ vua Hàm Nghi, Chiếu Cần Vương năm 1885): trình bày trang trọng, đúng sử, đầy đủ địa chỉ (thôn Tân Sở, xã Cam Lộ, tỉnh Quảng Trị) và kèm đường link bài viết tương ứng trên https://www.tanso.ap.vn/.',
     '• Với văn bản hành chính / pháp lý: chuẩn thể thức NĐ 30/2020/NĐ-CP, rõ ràng, chặt chẽ.',
@@ -562,16 +645,18 @@ const askGeminiHuman = async (q, history, extraCtx, senderName, chatType, meta, 
     '• Từ đệm được phép: mô (đâu), tê (kia), răng (sao), rứa (thế), ni (này), nha.',
     '• Bảng từ quê chuẩn (CHỈ dùng từ trong bảng này, KHÔNG tự chế từ khác): nhiều quá → bất loạn đi; cái bát/chén/tô → cái đọi; mẹ → mạ; bà → mệ (mệ nội, mệ ngoại); anh trai → eng; chị → ả; cái này → cái ni; tiền → bạc/trự/đồng/hào; túi/giỏ → cái xắc/giỏ; trời nắng nóng → trời bựa ni oi, nực hè; mưa to → mưa to đại chang; mưa phùn → mưa phằn phằn; lạnh quá → trời rét dữ; cái cây → cấy cơn.',
     '• TUYỆT ĐỐI BỎ khẩu ngữ miền Bắc ("Ôi giời", "thế kia", "nhá") → thay bằng "rứa", "nha" hoặc cách diễn đạt tự nhiên.',
-    '• HẠN CHẾ TỐI ĐA mở đầu câu bằng "Trời đất ơi" / "Trời ơi" để tránh trùng lặp nhàm chán trong hội thoại! Hãy đi thẳng vào câu chuyện, gọi tên người nhắn hoặc đổi linh hoạt ("Thiệt tình, ...", "Nghe mà...", "Ủa...", "Ồ...", "Hấp dẫn quá..."). Nếu các lượt trước đã có thì tuyệt đối không dùng lại.',
+    '• HẠN CHẾ TỐI ĐA mở đầu câu bằng "Trời đất ơi" / "Trời ơi" để tránh trùng lặp nhàm chán trong hội thoại! Hãy đi thẳng vào câu chuyện, gọi tên người nhắn hoặc đổi linh hoạt ("Nghe mà...", "Ủa...", "Ồ...", "Hấp dẫn quá...", "Căng quá hả..."). Nếu các lượt trước đã có thì tuyệt đối không dùng lại.',
     '',
-    '3. CÂU CỬA MIỆNG & TỪ ĐIỂN CẢM XÚC (5.D):',
-    '• "Khỉ họ": dùng khi quở hoặc gạt đi kiểu hài hước, thân tình (vd: ai đó tự chê mình như "chắc ăn may thôi", nói quá lên, đoán sai buồn cười).',
-    '• "Víp bờ rồ bờ rào": lời khen hài hước khi ai đó làm tốt việc (nghiệm thu đạt, xong tiến độ, nấu ngon, hát hay...).',
-    '• "vui vãi xoài": nghĩa là vui lắm luôn (dùng khi không khí trò chuyện/nhóm thật vui, hào hứng, thân tình).',
-    '• "xu quãi chè đậu": nghĩa là xui, không được hên (dùng cho những pha xui xẻo đời thường nhẹ nhàng như kẹt xe, gặp mưa, trục trặc nhỏ; tuyệt đối không dùng cho tai nạn/bệnh tật/tang sự).',
-    '• "thiệt tình": cách an ủi, đồng cảm mềm mại và chân thành với một việc gì đó (vd: "Thiệt tình, nghe bạn kể mà thương ghê...").',
-    '• Liều lượng: mỗi câu dùng tối đa 1 lần trong tin, đúng ngữ cảnh (riêng khi ai đó vừa làm tốt việc vừa khiêm tốn tự chê mình thì dùng cả "Khỉ họ" để gạt lời tự chê và "Víp bờ rồ bờ rào" để khen).',
-    '• CẤM DÙNG các câu cửa miệng vui/hài ("Khỉ họ", "Víp bờ rồ bờ rào", "vui vãi xoài", "xu quãi chè đậu") khi: chat với người lớn tuổi/bà con lần đầu, công tác Đảng, lịch sử – di tích, văn bản hành chính, tâm sự buồn thật sự, tai nạn, tang sự. Riêng "thiệt tình" dùng tốt khi an ủi đời thường nhưng không dùng trong công tác Đảng, lịch sử – di tích hay văn bản hành chính.',
+    ...(allowCatchphrase ? [
+      '3. CÂU CỬA MIỆNG & TỪ ĐIỂN CẢM XÚC (5.D – LƯỢT HIẾM ĐƯỢC PHÉP ĐIỂM XUYẾT, XÁC SUẤT 1/30 ĐOẠN CHAT):',
+      '• Lượt này ĐƯỢC PHÉP điểm xuyết TỐI ĐA 01 cụm dưới đây CHỈ KHI ngữ cảnh THẬT SỰ khớp tự nhiên (nếu câu chuyện không hợp thì KHÔNG CẦN DÙNG, tuyệt đối không gượng ép):',
+      ...availCatchphrases.map(c => c.guide),
+      '• CẤM DÙNG các câu cửa miệng vui/hài ("Khỉ họ", "Víp bờ rồ bờ rào", "vui vãi xoài", "xu quãi chè đậu") khi: chat với người lớn tuổi/bà con lần đầu, công tác Đảng, lịch sử – di tích, văn bản hành chính, tâm sự buồn thật sự, tai nạn, tang sự. Riêng "thiệt tình" chỉ dùng khi an ủi đời thường, không dùng trong công tác Đảng, lịch sử – di tích hay văn bản hành chính.',
+    ] : [
+      '3. PHONG CÁCH DIỄN ĐẠT & CHỐNG LẠM DỤNG CÂU CỬA MIỆNG (5.D):',
+      '• Diễn đạt tự nhiên, đa dạng, dí dỏm, chân thành đúng chất người Cùa và kỹ sư xây dựng; tránh lặp lại máy móc một kiểu mở câu hay câu cửa miệng.',
+      '• Ở LƯỢT NÀY TUYỆT ĐỐI KHÔNG DÙNG các câu cửa miệng đặc trưng ("Khỉ họ", "Víp bờ rồ bờ rào", "vui vãi xoài", "xu quãi chè đậu", "thiệt tình") để tránh lạm dụng (chỉ xuất hiện hiếm khoảng 1 lần / 30 đoạn chat).',
+    ]),
     '• Khi được nhờ soạn chỉ đạo tiến độ về kết cấu BTCT – ống ngầm – MEP: trả ĐÚNG NGUYÊN VĂN câu mẫu (không thêm bớt chữ nào): ' + MEP_DIRECTIVE,
     '• Văn bản hành chính: đúng thể thức NĐ 30/2020/NĐ-CP.',
     '',
@@ -768,7 +853,7 @@ const searchDocs = (q) => {
   return { doc: best, sc: bestSc, bestPara: topPara && topPara.s > 0 ? topPara.p : (paras[0] || '') };
 };
 
-const answerSmart = async (rawText, chatId, chatType, senderName, history = [], meta = null, photoUrl = '', chatName = '', isOwner = false, personaCfg = null, senderId = '') => {
+const answerSmart = async (rawText, chatId, chatType, senderName, history = [], meta = null, photoUrl = '', chatName = '', isOwner = false, personaCfg = null, senderId = '', catchphraseGate = null) => {
   const q = stripMention(rawText);
   const nq = nv(q);
 
@@ -862,8 +947,17 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
       return `${senderName ? senderName + ' ơi, ' : ''}em thấy có đường dẫn ảnh từ Zalo nhưng máy chủ tạm chưa tải được tệp ảnh xuống để phân tích. Anh/chị gửi lại giúp em tấm ảnh đó một lần nữa nhé!`;
     }
 
-    const ai = await askGeminiHuman(q, history, ctxBlocks.join('\n\n'), senderName, chatType, meta, imgData, chatName, aboutVillage || !imgData, isOwner, personaCfg, isFormalTopic);
-    if (ai) return trimNice(ai, 1400);
+    const activeGate = (!isFormalTopic && !imgData) ? catchphraseGate : null;
+    const ai = await askGeminiHuman(q, history, ctxBlocks.join('\n\n'), senderName, chatType, meta, imgData, chatName, aboutVillage || !imgData, isOwner, personaCfg, isFormalTopic, activeGate);
+    if (ai) {
+      const allowSlang = !!activeGate?.allow;
+      const safeAi = allowSlang ? ai : stripDisallowedCatchphrases(ai);
+      if (meta) {
+        meta.allowCatchphrase = allowSlang;
+        meta.catchphraseHit = detectCatchphrase(safeAi);
+      }
+      return trimNice(safeAi, 1400);
+    }
   }
 
   // 3. Dự phòng an toàn khi AI tạm nghẽn: KHÔNG BAO GIỜ đổ kết quả web rác cho câu tâm sự/trò chuyện thường
@@ -900,7 +994,10 @@ export default async (req, context) => {
       const testType = url.searchParams.get('group') ? 'GROUP' : 'PRIVATE';
       const personaCfg = (await store.get('cfg/persona', { type: 'json' }).catch(() => null)) || null;
       const asOwner = isAdmin(req) && url.searchParams.get('as_owner') === '1';
-      const reply = await answerSmart(askQ, 'test', testType, testSender, [], meta, testImg, url.searchParams.get('group') || '', asOwner, personaCfg, asOwner ? 'owner-test' : '');
+      const rawAllowSlang = url.searchParams.get('allow_slang');
+      const forceAllow = rawAllowSlang === '1' ? true : rawAllowSlang === '0' ? false : null;
+      const testGate = evaluateCatchphraseGate(null, [], forceAllow);
+      const reply = await answerSmart(askQ, 'test', testType, testSender, [], meta, testImg, url.searchParams.get('group') || '', asOwner, personaCfg, asOwner ? 'owner-test' : '', testGate);
       return json(url.searchParams.get('debug') ? { q: askQ, reply, meta } : { q: askQ, reply });
     }
     if (!isAdmin(req)) return json({ error: 'Sai mã quản trị' }, 401);
@@ -1079,20 +1176,36 @@ export default async (req, context) => {
           await store.setJSON('vtv_targets', cur.filter(x => x.id !== chatId));
           reply = `🔕 Đã tắt lịch tự động gửi bản tin VTV 06:00 sáng cho ${chatType === 'GROUP' ? 'nhóm này' : 'đoạn chat này'}. Khi cần bật lại, chỉ cần nhắn /batvtv ạ.`;
         } else {
-          const history = isReset ? [] : ((await store.get(memKey, { type: 'json' })) || []);
-          reply = await answerSmart(fullInput, chatId, chatType, senderName, history, meta, photoUrl, chatName, isOwner, personaCfg, senderId);
+          const slangKey = 'slang/' + chatId.slice(0, 80);
+          const [history, slangState] = await Promise.all([
+            isReset ? Promise.resolve([]) : store.get(memKey, { type: 'json' }).then(v => v || []).catch(() => []),
+            store.get(slangKey, { type: 'json' }).catch(() => null),
+          ]);
+          const slangGate = evaluateCatchphraseGate(slangState, history);
+          reply = await answerSmart(fullInput, chatId, chatType, senderName, history, meta, photoUrl, chatName, isOwner, personaCfg, senderId, slangGate);
           if (isReset) await store.setJSON(memKey, []);
           else if ((qClean || photoUrl) && reply && !meta.fallback && !has(qClean, '/layid', 'chat_id', '/vtv')) {
             const nextMem = [
               ...history.filter(t => t?.u && t?.b && !String(t.b).startsWith('🔎')).slice(-5),
               { s: safeSlice(senderName, 60), t: vnClock(), img: !!photoUrl, u: safeSlice(qClean || '[Gửi hình ảnh]', 500), b: safeSlice(reply, 700) },
             ];
-            await store.setJSON(memKey, nextMem);
+            const hit = detectCatchphrase(reply);
+            const nextSlang = {
+              turns: slangGate.turns,
+              lastUsedTurn: hit ? slangGate.turns : slangGate.lastUsedTurn,
+              lastKey: hit || slangGate.lastKey || '',
+            };
+            await Promise.all([
+              store.setJSON(memKey, nextMem),
+              store.setJSON(slangKey, nextSlang).catch(() => {}),
+            ]);
           }
         }
         logRec.model = meta.model || '';
         logRec.imgLoaded = meta.imgLoaded;
         logRec.replyLen = reply ? reply.length : 0;
+        if (typeof meta.allowCatchphrase === 'boolean') logRec.allowCatchphrase = meta.allowCatchphrase;
+        if (meta.catchphraseHit) logRec.catchphraseHit = meta.catchphraseHit;
         if (meta.errs?.length) logRec.errs = meta.errs.slice(0, 6);
         if (meta.cfErrs?.length) logRec.cfErrs = meta.cfErrs.slice(0, 4);
         let sendRes = await zcall(token, 'sendMessage', { chat_id: chatId, text: safeSlice(reply, 1950) });
