@@ -71,6 +71,15 @@ const zcall = async (token, fn, body) => {
 /* ====== BỘ MÁY TRỢ LÝ TRÍCH XUẤT TRI THỨC THÔN TÂN SỞ ====== */
 const nv = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 const has = (q, ...ws) => ws.some(w => nv(q).includes(nv(w)));
+const isExplicitPhotoRef = (raw) => {
+  const s = String(raw || '').toLowerCase();
+  if (!s) return false;
+  // Khớp chính xác có dấu để tuyệt đối KHÔNG nhầm "ảnh" <-> "anh" ("anh Huy", "của anh") hay "hình" <-> "mình/chính/tình"
+  if (/(?<![\p{L}])(bức\s+ảnh|tấm\s+ảnh|cái\s+ảnh|ảnh\s+(?:này|ni|trên|vừa\s+gửi|đó|kia)|trong\s+ảnh|đọc\s+ảnh|xem\s+ảnh|phân\s+tích\s+ảnh|dịch\s+ảnh|rã\s+chữ\s+ảnh|ảnh\s+chụp)(?![\p{L}])/iu.test(s)) return true;
+  if (/(?<![\p{L}])(bức\s+hình|tấm\s+hình|cái\s+hình|hình\s+(?:này|ni|trên|vừa\s+gửi|đó|kia)|trong\s+hình|đọc\s+hình|xem\s+hình|phân\s+tích\s+hình|hình\s+ảnh\s+(?:này|ni|trên|vừa\s+gửi)|hình\s+chụp)(?![\p{L}])/iu.test(s)) return true;
+  const n = nv(s);
+  return /\b(buc anh|tam anh|doc anh|xem anh|phan tich anh|dich anh|anh chup|buc hinh|tam hinh|doc hinh|xem hinh|phan tich hinh|hinh chup|trong hinh)\b/.test(n);
+};
 const STOPW = new Set('la gi cua va cho toi voi cac nhung mot co khong the nao ve o dau bao nhieu xin hoi ban oi duoc nhe thi ma nay do khi nao sao vay a u tai giup minh em anh chi chu bac co di cho biet xem tim'.split(' '));
 
 const stripMention = raw => {
@@ -893,7 +902,7 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
   }
 
   // Chống bịa đặt khi người dùng hỏi phân tích ảnh nhưng Zalo không truyền tệp ảnh (ví dụ: trích dẫn lại ảnh cũ trong nhóm)
-  if (!photoUrl && has(q, 'hình này', 'ảnh này', 'hình trên', 'ảnh trên', 'bức ảnh này', 'tấm ảnh này', 'trong hình', 'trong ảnh', 'đọc hình', 'đọc ảnh', 'xem hình', 'xem ảnh', 'phân tích ảnh', 'phân tích hình')) {
+  if (!photoUrl && isExplicitPhotoRef(q)) {
     const hi = senderName ? `${senderName} ơi` : 'Anh/chị ơi';
     return [
       `${hi}, em chưa nhận được tệp hình ảnh từ Zalo nên không dám đoán mò ạ!`,
@@ -1139,13 +1148,13 @@ export default async (req, context) => {
     const next = [{ id: chatId, label: chatName, type: chatType, sender: senderName, text: safeSlice(seenPreview, 120), at: new Date().toISOString() }, ...seen.filter(x => x.id !== chatId)].slice(0, 30);
     await store.setJSON('seen', next);
 
-    // Lưu ảnh mới nhất của cuộc trò chuyện để câu hỏi ngay sau đó ("hình này là gì?") vẫn xem được ảnh
+    // Lưu ảnh mới nhất của cuộc trò chuyện (5 phút) để chỉ gọi lại khi người dùng nhắc RÕ RÀNG tới ảnh/hình (tránh nhầm "ảnh" với "anh"!)
     const photoKey = 'last_photo/' + chatId.slice(0, 80);
     if (photoUrl) {
       await store.setJSON(photoKey, { url: photoUrl, sender: senderName, caption: stripMention(text), at: Date.now() }).catch(() => {});
-    } else if (text && has(text, 'hình', 'ảnh', 'bức ảnh', 'tấm ảnh', 'trong hình', 'ảnh trên', 'hình trên', 'hình này', 'ảnh này', 'đọc ảnh', 'xem ảnh')) {
+    } else if (text && isExplicitPhotoRef(stripMention(text))) {
       const lp = await store.get(photoKey, { type: 'json' }).catch(() => null);
-      if (lp?.url && Date.now() - (lp.at || 0) < 20 * 60e3) photoUrl = lp.url;
+      if (lp?.url && Date.now() - (lp.at || 0) < 5 * 60e3) photoUrl = lp.url;
     }
 
     // Trả lời thông minh đồng bộ (hỗ trợ cả chữ + ảnh Vision + nhận diện chủ Bot & người nhắn trong nhóm) + ghi log last_webhook
@@ -1183,7 +1192,7 @@ export default async (req, context) => {
           ]);
           const slangGate = evaluateCatchphraseGate(slangState, history);
           reply = await answerSmart(fullInput, chatId, chatType, senderName, history, meta, photoUrl, chatName, isOwner, personaCfg, senderId, slangGate);
-          if (isReset) await store.setJSON(memKey, []);
+          if (isReset) await Promise.all([store.setJSON(memKey, []), store.delete(photoKey).catch(() => {})]);
           else if ((qClean || photoUrl) && reply && !meta.fallback && !has(qClean, '/layid', 'chat_id', '/vtv')) {
             const nextMem = [
               ...history.filter(t => t?.u && t?.b && !String(t.b).startsWith('🔎')).slice(-5),
