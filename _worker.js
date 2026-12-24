@@ -766,6 +766,64 @@ const formatVtvDigest = (items) => {
   return safeSlice(`${head}\n\n${blocks.join('\n\n')}\n\n${foot}`, 1950);
 };
 
+const fetchQuangTriFrontPage = async (limit = 5) => {
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36';
+  const html = await fetchTxt('https://www.quangtri.gov.vn/trang-chu', ua, 8000);
+  const items = [];
+  const seenUrl = new Set();
+  const seenTitle = new Set();
+  const pushItem = (title, link) => {
+    const t = clean(decHtml(title), 200);
+    let l = String(link || '').trim();
+    if (l.startsWith('/')) l = 'https://www.quangtri.gov.vn' + l;
+    if (!t || t.length < 14 || !/^https?:\/\/(?:www\.)?quangtri\.gov\.vn\/tin-tuc\/[^"'#\s]+$/i.test(l)) return;
+    const tn = nv(t);
+    if (seenUrl.has(l) || seenTitle.has(tn)) return;
+    seenUrl.add(l);
+    seenTitle.add(tn);
+    items.push({ title: t, link: l });
+  };
+  const scanBlock = (chunk) => {
+    if (!chunk) return;
+    for (const m of chunk.matchAll(/<a[^>]+href=["'](https?:\/\/(?:www\.)?quangtri\.gov\.vn\/tin-tuc\/[^"']+|\/tin-tuc\/[^"']+)["'][^>]*title=["']([^"']+)["']/gi)) {
+      pushItem(m[2], m[1]);
+      if (items.length >= limit) return;
+    }
+    if (items.length < limit) {
+      for (const m of chunk.matchAll(/<a[^>]+title=["']([^"']+)["'][^>]*href=["'](https?:\/\/(?:www\.)?quangtri\.gov\.vn\/tin-tuc\/[^"']+|\/tin-tuc\/[^"']+)["']/gi)) {
+        pushItem(m[1], m[2]);
+        if (items.length >= limit) return;
+      }
+    }
+    if (items.length < limit) {
+      for (const m of chunk.matchAll(/<a[^>]+href=["'](https?:\/\/(?:www\.)?quangtri\.gov\.vn\/tin-tuc\/[^"']+|\/tin-tuc\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+        pushItem(m[2], m[1]);
+        if (items.length >= limit) return;
+      }
+    }
+  };
+  if (html) {
+    const mainMatch = html.match(/<div[^>]+class="[^"]*tin-muc-tin-wrapper\s+tin-tuc-su-kien[^"]*"[^>]*>([\s\S]{0,45000})/i);
+    if (mainMatch) scanBlock(mainMatch[1]);
+    if (items.length < limit) scanBlock(html);
+  }
+  return { source: 'quangtri.gov.vn/trang-chu', items: items.slice(0, limit) };
+};
+
+const formatQuangTriDigest = (items) => {
+  if (!items || !items.length) {
+    return 'Hiện chưa tải được tin mới từ Cổng thông tin điện tử tỉnh Quảng Trị (https://www.quangtri.gov.vn/trang-chu). Anh/chị thử lại sau ít phút ạ.';
+  }
+  const nowVn = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/');
+  const head = [
+    `📰 ĐIỂM TIN THỜI SỰ TỈNH QUẢNG TRỊ NGÀY ${nowVn}`,
+    '(05 tin tức chính trên Cổng TTĐT tỉnh Quảng Trị – quangtri.gov.vn)',
+  ].join('\n');
+  const foot = '🌿 Chúc cả nhà làm việc hiệu quả và luôn cập nhật kịp thời tình hình quê hương Quảng Trị!\n👉 Xem đầy đủ tại: https://www.quangtri.gov.vn/trang-chu';
+  const blocks = items.map((x, i) => `${i + 1}. ${x.title}\n🔗 ${x.link}`);
+  return safeSlice(`${head}\n\n${blocks.join('\n\n')}\n\n${foot}`, 1950);
+};
+
 const searchBingNews = async (q) => {
   const xml = await fetchTxt(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&mkt=vi-VN&setlang=vi`, 'ThonTanSoBot/1.0 (https://www.tanso.ap.vn)');
   if (!xml) return [];
@@ -1310,6 +1368,11 @@ const answerSmart = async (rawText, chatId, chatType, senderName, history = [], 
     const res = await fetchVtvFrontPage(6);
     return formatVtvDigest(res.items);
   }
+  // Điểm tin thời sự tỉnh Quảng Trị theo yêu cầu (/quangtri, /qt hoặc hỏi tin Quảng Trị hôm nay)
+  if (/^\/(quangtri|qt)$/i.test(nq) || (has(q, 'quảng trị', 'quangtri.gov.vn') && has(q, 'điểm tin', 'thời sự', 'tin tức', 'tin mới', '5 tin', 'hôm nay', 'mới nhất', 'cổng thông tin'))) {
+    const res = await fetchQuangTriFrontPage(5);
+    return formatQuangTriDigest(res.items);
+  }
   // Câu chỉ đạo tiến độ BTCT – ống ngầm – MEP nguyên văn 100% (Mục 5.D)
   if (has(q, 'chỉ đạo', 'soạn', 'câu mẫu') && has(q, 'nhà thầu', 'mep', 'cơ điện', 'ống ngầm', 'btct', 'bê tông cốt thép') && has(q, 'tiến độ', 'mep', 'cơ điện', 'ống ngầm', 'btct', 'đẩy nhanh', 'chỉ đạo')) {
     if (isOwner) {
@@ -1412,6 +1475,10 @@ const fn_zalo_bot = async (req, context) => {
       const res = await fetchVtvFrontPage(6);
       return json({ ok: res.items.length > 0, source: res.source, count: res.items.length, items: res.items, text: formatVtvDigest(res.items) });
     }
+    if (url.searchParams.get('quangtri') || url.searchParams.get('qt')) {
+      const res = await fetchQuangTriFrontPage(5);
+      return json({ ok: res.items.length > 0, source: res.source, count: res.items.length, items: res.items, text: formatQuangTriDigest(res.items) });
+    }
     const askQ = url.searchParams.get('ask');
     if (askQ) {
       const meta = { forceCfAi: !!url.searchParams.get('cfai') };
@@ -1438,6 +1505,8 @@ const fn_zalo_bot = async (req, context) => {
     const targets = (await store.get('targets', { type: 'json' })) || [];
     const vtvTargets = (await store.get('vtv_targets', { type: 'json' })) || [];
     const vtvLastSent = (await store.get('vtv_last_sent', { type: 'json' })) || null;
+    const qtTargets = await store.get('qt_targets', { type: 'json' });
+    const qtLastSent = (await store.get('qt_last_sent', { type: 'json' })) || null;
     const seen = (await store.get('seen', { type: 'json' })) || [];
     const lastAiErr = (await store.get('last_ai_err', { type: 'json' })) || null;
     const lastWebhook = (await store.get('last_webhook', { type: 'json' })) || null;
@@ -1449,7 +1518,7 @@ const fn_zalo_bot = async (req, context) => {
       if (me.ok) bot = me.data.result || me.data;
       if (wh.ok) webhook = wh.data.result || wh.data;
     }
-    return json({ hasToken: !!token, hasAI: !!(typeof __env !== 'undefined' && __env?.AI), hasPersona: !!personaCfg?.ownerPortrait, ownerIdsCount: (personaCfg?.ownerIds?.length || 0) + (process.env.OWNER_ZALO_ID ? 1 : 0), bot, webhook, targets, vtvTargets, vtvLastSent, seen, lastAiErr, lastWebhook, envIds, docsCount: KB_DOCS.length, webhookUrl: SITE + '/.netlify/functions/zalo-bot' });
+    return json({ hasToken: !!token, hasAI: !!(typeof __env !== 'undefined' && __env?.AI), hasPersona: !!personaCfg?.ownerPortrait, ownerIdsCount: (personaCfg?.ownerIds?.length || 0) + (process.env.OWNER_ZALO_ID ? 1 : 0), bot, webhook, targets, vtvTargets, vtvLastSent, qtTargets: Array.isArray(qtTargets) ? qtTargets : vtvTargets, qtLastSent, seen, lastAiErr, lastWebhook, envIds, docsCount: KB_DOCS.length, webhookUrl: SITE + '/.netlify/functions/zalo-bot' });
   }
 
   if (req.method === 'POST') {
@@ -1504,6 +1573,52 @@ const fn_zalo_bot = async (req, context) => {
         const okCount = results.filter(x => x.ok).length;
         const rec = { date: todayVn, at: new Date().toISOString(), source: res.source, count: res.items.length, sent: okCount, total: results.length, results };
         if (!d.chat_id && okCount > 0) await store.setJSON('vtv_last_sent', rec).catch(() => {});
+        return json({ ok: okCount > 0, ...rec, preview: digestText });
+      }
+
+      if (d.action === 'save_qt_targets') {
+        const list = Array.isArray(d.targets) ? d.targets.map(x => ({
+          id: clean(x.id, 120),
+          label: clean(x.label, 80) || 'Nhóm nhận tin Quảng Trị',
+          type: clean(x.type, 20) || 'GROUP',
+        })).filter(x => x.id).slice(0, 20) : [];
+        const uniq = list.filter((x, i, a) => a.findIndex(y => y.id === x.id) === i);
+        await store.setJSON('qt_targets', uniq);
+        return json({ ok: true, qtTargets: uniq });
+      }
+
+      if (d.action === 'send_quangtri_digest') {
+        if (!token) return json({ error: 'Chưa cấu hình biến môi trường ZALO_BOT_TOKEN.' }, 400);
+        const todayVn = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+        const lastSent = (await store.get('qt_last_sent', { type: 'json' })) || null;
+        if (!d.force && !d.chat_id && lastSent?.date === todayVn && lastSent?.sent > 0) {
+          return json({ ok: true, skipped: true, reason: 'Đã gửi bản tin Quảng Trị hôm nay rồi', lastSent });
+        }
+        const qtSavedRaw = await store.get('qt_targets', { type: 'json' });
+        const vtvSaved = (await store.get('vtv_targets', { type: 'json' })) || [];
+        const seenAll = (await store.get('seen', { type: 'json' })) || [];
+        const qtList = Array.isArray(qtSavedRaw) ? qtSavedRaw : vtvSaved;
+        const ids = d.chat_id
+          ? [clean(d.chat_id, 120)]
+          : (qtList.length ? qtList.map(x => x.id) : (Array.isArray(qtSavedRaw) ? [] : seenAll.filter(x => x.type === 'GROUP').map(x => x.id)));
+        const uniqIds = [...new Set(ids.filter(Boolean))];
+        if (!uniqIds.length) return json({ error: 'Chưa có nhóm Zalo nào đăng ký nhận bản tin Quảng Trị 10:00 (nhắn /batquangtri trong nhóm).' }, 400);
+        const res = await fetchQuangTriFrontPage(5);
+        if (!res.items.length) return json({ error: 'Không tải được tin tức từ quangtri.gov.vn.' }, 502);
+        const prevLinks = new Set(Array.isArray(lastSent?.links) ? lastSent.links : []);
+        const newItems = res.items.filter(x => !prevLinks.has(x.link));
+        const minNew = Number.isFinite(+d.min_new) ? +d.min_new : 2;
+        if (!d.force && !d.chat_id && prevLinks.size > 0 && newItems.length < minNew) {
+          return json({ ok: true, skipped: true, reason: `Chỉ có ${newItems.length}/${minNew} tin mới so với kỳ trước, tạm bỏ qua để tránh trùng tin`, newCount: newItems.length, lastSent });
+        }
+        const digestText = formatQuangTriDigest(res.items);
+        const results = await Promise.all(uniqIds.map(async cid => {
+          const r = await zcall(token, 'sendMessage', { chat_id: cid, text: digestText });
+          return { chat_id: cid, ok: r.ok, err: r.ok ? '' : (r.data?.description || ('HTTP ' + r.status)) };
+        }));
+        const okCount = results.filter(x => x.ok).length;
+        const rec = { date: todayVn, at: new Date().toISOString(), source: res.source, count: res.items.length, newCount: newItems.length, links: res.items.map(x => x.link), sent: okCount, total: results.length, results };
+        if (!d.chat_id && okCount > 0) await store.setJSON('qt_last_sent', rec).catch(() => {});
         return json({ ok: okCount > 0, ...rec, preview: digestText });
       }
 
@@ -1601,6 +1716,17 @@ const fn_zalo_bot = async (req, context) => {
           const cur = (await store.get('vtv_targets', { type: 'json' })) || [];
           await store.setJSON('vtv_targets', cur.filter(x => x.id !== chatId));
           reply = `🔕 Đã tắt lịch tự động gửi bản tin VTV 06:00 sáng cho ${chatType === 'GROUP' ? 'nhóm này' : 'đoạn chat này'}. Khi cần bật lại, chỉ cần nhắn /batvtv ạ.`;
+        } else if (/^\/(batquangtri|batqt)$/i.test(nqClean) || (has(qClean, 'bật', 'đăng ký', 'kích hoạt') && has(qClean, 'quảng trị', 'quangtri') && has(qClean, '10h', '10:00', 'bản tin', 'điểm tin', 'thời sự', 'định kỳ'))) {
+          const curRaw = await store.get('qt_targets', { type: 'json' });
+          const base = Array.isArray(curRaw) ? curRaw : ((await store.get('vtv_targets', { type: 'json' })) || []);
+          const nextQ = [{ id: chatId, label: chatName, type: chatType }, ...base.filter(x => x.id !== chatId)].slice(0, 20);
+          await store.setJSON('qt_targets', nextQ);
+          reply = `✅ Đã bật lịch tự động gửi 05 tin thời sự chính từ Cổng TTĐT tỉnh Quảng Trị (https://www.quangtri.gov.vn/trang-chu) vào ${chatType === 'GROUP' ? 'nhóm này' : 'đoạn chat này'} lúc 10:00 sáng Thứ 3 – Thứ 5 – Thứ 7 hằng tuần (tự bỏ qua nếu không có tin mới)!\n• Nhắn /quangtri bất cứ lúc nào để xem ngay 5 tin mới nhất.\n• Nhắn /tatquangtri để tắt lịch tự động.`;
+        } else if (/^\/(tatquangtri|tatqt)$/i.test(nqClean) || (has(qClean, 'tắt', 'hủy', 'ngừng') && has(qClean, 'quảng trị', 'quangtri') && has(qClean, '10h', '10:00', 'bản tin', 'điểm tin', 'thời sự', 'định kỳ'))) {
+          const curRaw = await store.get('qt_targets', { type: 'json' });
+          const base = Array.isArray(curRaw) ? curRaw : ((await store.get('vtv_targets', { type: 'json' })) || []);
+          await store.setJSON('qt_targets', base.filter(x => x.id !== chatId));
+          reply = `🔕 Đã tắt lịch tự động gửi bản tin Quảng Trị 10:00 cho ${chatType === 'GROUP' ? 'nhóm này' : 'đoạn chat này'}. Khi cần bật lại, chỉ cần nhắn /batquangtri ạ.`;
         } else {
           const slangKey = 'slang/' + chatId.slice(0, 80);
           const [history, slangState] = await Promise.all([
@@ -1610,7 +1736,7 @@ const fn_zalo_bot = async (req, context) => {
           const slangGate = evaluateCatchphraseGate(slangState, history);
           reply = await answerSmart(fullInput, chatId, chatType, senderName, history, meta, photoUrl, chatName, isOwner, personaCfg, senderId, slangGate);
           if (isReset) await Promise.all([store.setJSON(memKey, []), store.delete(photoKey).catch(() => {})]);
-          else if ((qClean || photoUrl) && reply && !meta.fallback && !has(qClean, '/layid', 'chat_id', '/vtv')) {
+          else if ((qClean || photoUrl) && reply && !meta.fallback && !has(qClean, '/layid', 'chat_id', '/vtv', '/quangtri', '/qt')) {
             const nextMem = [
               ...history.filter(t => t?.u && t?.b && !String(t.b).startsWith('🔎')).slice(-5),
               { s: safeSlice(senderName, 60), t: vnClock(), img: !!photoUrl, u: safeSlice(qClean || '[Gửi hình ảnh]', 500), b: safeSlice(reply, 700) },
