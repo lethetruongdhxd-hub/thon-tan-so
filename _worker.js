@@ -819,7 +819,7 @@ const formatQuangTriDigest = (items) => {
     `📰 ĐIỂM TIN THỜI SỰ TỈNH QUẢNG TRỊ NGÀY ${nowVn}`,
     '(05 tin tức chính trên Cổng TTĐT tỉnh Quảng Trị – quangtri.gov.vn)',
   ].join('\n');
-  const foot = '🌿 Chúc cả nhà làm việc hiệu quả và luôn cập nhật kịp thời tình hình quê hương Quảng Trị!\n👉 Xem đầy đủ tại: https://www.quangtri.gov.vn/trang-chu';
+  const foot = '🌿 Chúc các đồng chí, quý bà con một ngày mới tràn đầy năng lượng và luôn cập nhật kịp thời tin tức số ra mới nhất trên các trang tin Quảng Trị!\n👉 Xem đầy đủ tại: https://www.quangtri.gov.vn/trang-chu';
   const blocks = items.map((x, i) => `${i + 1}. ${x.title}\n🔗 ${x.link}`);
   return safeSlice(`${head}\n\n${blocks.join('\n\n')}\n\n${foot}`, 1950);
 };
