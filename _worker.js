@@ -22,6 +22,7 @@ const fn_gop_y_mod = (() => {
 // GET    /.netlify/functions/gop-y              -> danh sách công khai (không có họ tên, số điện thoại)
 // GET    /.netlify/functions/gop-y  + header x-admin-key  -> danh sách đầy đủ cho quản trị
 // PATCH  /.netlify/functions/gop-y  + header x-admin-key  {id, status, reply}  -> cập nhật tiến trình xử lý
+import { getStore } from '@netlify/blobs';
 
 const STATUSES = ['Đã tiếp nhận', 'Đang xử lý', 'Hoàn thành'];
 const LOAI = ['Góp ý cho thôn', 'Phản ánh đường sá, điện, vệ sinh môi trường', 'Phản ánh an ninh trật tự', 'Góp ý về trang thông tin', 'Việc khác'];
@@ -112,6 +113,7 @@ const fn_luot_truy_cap_mod = (() => {
 // Bộ đếm truy cập thôn Tân Sở (Netlify Blobs, store "thong-ke").
 // POST {sid, newVisit}  -> ghi nhận phiên đang xem; newVisit=true tăng lượt truy cập
 // GET                    -> { online, today, total }
+import { getStore } from '@netlify/blobs';
 const json = o => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const vnDay = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const fn_luot_truy_cap = async (req) => {
@@ -140,6 +142,7 @@ const fn_sao_luu_mod = (() => {
 // Sao lưu / khôi phục toàn bộ dữ liệu động của trang thôn Tân Sở (Netlify Blobs).
 // GET  + header x-admin-key  -> tệp JSON chứa đủ 3 kho: gop-y, tuong-tac, thong-ke
 // POST + header x-admin-key  {format:'tanso-sao-luu', stores:{...}}  -> ghi lại dữ liệu (gộp, không xóa dữ liệu đang có)
+import { getStore } from '@netlify/blobs';
 
 const STORES = ['gop-y', 'tuong-tac', 'thong-ke'];
 const json = (o, st = 200, extra = {}) => new Response(JSON.stringify(o, null, 1), { status: st, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra } });
@@ -358,6 +361,7 @@ const fn_tuong_tac_mod = (() => {
 // POST {id, action:'like'|'unlike'}
 // POST {id, action:'comment', name, text, web}
 // DELETE ?id=<bài>&cid=<bình luận>  + header x-admin-key (GOPY_ADMIN_KEY)  -> xóa bình luận vi phạm
+import { getStore } from '@netlify/blobs';
 
 const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const okId = id => /^[a-z0-9-]{2,80}$/.test(id || '');
@@ -1666,6 +1670,21 @@ const fn_zalo_bot = async (req, context) => {
         const ids = d.chat_id ? [clean(d.chat_id, 120)] : [...new Set([...saved.map(x => x.id), ...envIds])];
         if (!ids.length) return json({ error: 'Chưa có người nhận hoặc nhóm Zalo nào được chọn.' }, 400);
         const text = '✅ KẾT NỐI THÀNH CÔNG – THÔN TÂN SỞ\nTrang thông tin điện tử thôn Tân Sở (tanso.ap.vn) đã kết nối thành công với Zalo này.\nTừ nay, mỗi khi bà con gửi góp ý trên web, nội dung sẽ tự động chuyển ngay về đây để Ban điều hành xử lý.';
+        const results = await Promise.all(ids.map(async cid => {
+          const r = await zcall(token, 'sendMessage', { chat_id: cid, text });
+          return { chat_id: cid, ok: r.ok, err: r.ok ? '' : (r.data?.description || ('HTTP ' + r.status)) };
+        }));
+        const okCount = results.filter(x => x.ok).length;
+        return json({ ok: okCount > 0, sent: okCount, total: results.length, results });
+      }
+
+      if (d.action === 'send_message') {
+        const ids = Array.isArray(d.chat_ids)
+          ? [...new Set(d.chat_ids.map(x => clean(x, 120)).filter(Boolean))]
+          : (d.chat_id ? [clean(d.chat_id, 120)] : []);
+        const text = String(d.text || '').trim().slice(0, 1950);
+        if (!ids.length) return json({ error: 'Thiếu chat_id người nhận hoặc nhóm Zalo.' }, 400);
+        if (!text) return json({ error: 'Thiếu nội dung tin nhắn (text).' }, 400);
         const results = await Promise.all(ids.map(async cid => {
           const r = await zcall(token, 'sendMessage', { chat_id: cid, text });
           return { chat_id: cid, ok: r.ok, err: r.ok ? '' : (r.data?.description || ('HTTP ' + r.status)) };

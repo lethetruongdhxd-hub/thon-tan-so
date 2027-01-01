@@ -1257,6 +1257,21 @@ export default async (req, context) => {
         return json({ ok: okCount > 0, sent: okCount, total: results.length, results });
       }
 
+      if (d.action === 'send_message') {
+        const ids = Array.isArray(d.chat_ids)
+          ? [...new Set(d.chat_ids.map(x => clean(x, 120)).filter(Boolean))]
+          : (d.chat_id ? [clean(d.chat_id, 120)] : []);
+        const text = String(d.text || '').trim().slice(0, 1950);
+        if (!ids.length) return json({ error: 'Thiếu chat_id người nhận hoặc nhóm Zalo.' }, 400);
+        if (!text) return json({ error: 'Thiếu nội dung tin nhắn (text).' }, 400);
+        const results = await Promise.all(ids.map(async cid => {
+          const r = await zcall(token, 'sendMessage', { chat_id: cid, text });
+          return { chat_id: cid, ok: r.ok, err: r.ok ? '' : (r.data?.description || ('HTTP ' + r.status)) };
+        }));
+        const okCount = results.filter(x => x.ok).length;
+        return json({ ok: okCount > 0, sent: okCount, total: results.length, results });
+      }
+
       return json({ error: 'Thao tác không hợp lệ' }, 400);
     }
 
