@@ -22,8 +22,8 @@ function getStore({ name }) {
 `;
 const map = [];
 for (const n of names) {
-  let src = readFileSync(`${dir}/${n}.mjs`, 'utf8');
-  src = src.replace(/^import .*@netlify\/blobs.*\n/m, '');
+  let src = readFileSync(`${dir}/${n}.mjs`, 'utf8').replace(/\r\n/g, '\n');
+  src = src.replace(/^import .*@netlify\/blobs.*\n/gm, '');
   const id = 'fn_' + n.replace(/-/g, '_');
   src = src.replace(/export default async/, `const ${id} = async`);
   // tách phạm vi để tên hằng của từng hàm không trùng nhau
